@@ -1,0 +1,635 @@
+:root{
+  /* Logo color on dark backdrops. White is legible on any dark color; #9F2BD9 is on-brand but only ~3-3.8:1 against the dark presets. */
+  --logo-on-dark: #FFFFFF;
+  --panel-bg: rgba(255, 251, 246, 0.55);
+  --panel-border: rgba(23,18,13,0.16);
+  --ink: #F6F1EA;
+  --ink-dim: rgba(246,241,234,0.56);
+  --ink-faint: rgba(246,241,234,0.34);
+  --accent: #8613BF;
+  --accent-strong: #AD5FD3;
+  --accent-soft: rgba(134,19,191,0.20);
+  --ink-on-light: #17120D;
+  --ink-on-light-dim: rgba(23,18,13,0.62);
+  --ink-on-light-faint: rgba(23,18,13,0.4);
+  --accent-deep: #580D7E;
+  --divider: rgba(23,18,13,0.12);
+  --radius-lg: 20px;
+  --radius-sm: 10px;
+  --font-display: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-ui: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  /* Panel internals — indirected through their own tokens (rather than
+     referencing --ink/--ink-on-light or hardcoded rgba directly) so the
+     whole panel can flip themes from one place below, the same way the
+     wordmark and view buttons already do off the backdrop's brightness. */
+  --panel-ink: var(--ink-on-light);
+  --panel-ink-dim: var(--ink-on-light-dim);
+  --panel-ink-faint: var(--ink-on-light-faint);
+  --panel-overlay-weak: rgba(23,18,13,0.055);
+  --panel-overlay-mid: rgba(23,18,13,0.16);
+  --panel-overlay-strong: rgba(23,18,13,0.28);
+  --panel-scrollbar: rgba(23,18,13,0.18);
+  --panel-option-bg: #FBF6EF;
+  --panel-option-text: #17120D;
+  --panel-option-faint: rgba(23,18,13,0.35);
+}
+/* Same brightness measurement that drives the wordmark/view-button theme
+   also drives the panel now — it sits over the same canvas, so there's
+   no reason it shouldn't respond the same way. */
+body.on-dark-bg{
+  --panel-bg: rgba(21,18,16,0.55);
+  --panel-border: rgba(255,255,255,0.13);
+  --divider: rgba(255,255,255,0.09);
+  --panel-ink: var(--ink);
+  --panel-ink-dim: var(--ink-dim);
+  --panel-ink-faint: var(--ink-faint);
+  --panel-overlay-weak: rgba(255,255,255,0.065);
+  --panel-overlay-mid: rgba(255,255,255,0.16);
+  --panel-overlay-strong: rgba(255,255,255,0.26);
+  --panel-scrollbar: rgba(255,255,255,0.14);
+  --panel-option-bg: #1C1712;
+  --panel-option-text: #F6F1EA;
+  --panel-option-faint: rgba(246,241,234,0.35);
+}
+
+*{ box-sizing: border-box; }
+
+html, body{
+  margin:0; padding:0; width:100%; height:100%;
+  overflow:hidden; background:#111; color:var(--ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+#canvas-container{ position:fixed; inset:0; }
+canvas{ display:block; width:100%; height:100%; touch-action:none; }
+/* Background image/video: sits under the (transparent) WebGL canvas, exactly
+   over the export frame. Position and size are set from script. */
+/* The WebGL canvas must paint ABOVE the background layer. A positioned
+   element always paints over a non-positioned sibling, so the renderer
+   canvas is positioned explicitly and given the higher z-index. */
+#canvas-container > canvas{ position:relative; z-index:1; }
+#canvas-container > #bgCanvas{ position:absolute; z-index:0; display:none; width:auto; height:auto; pointer-events:none; }
+#canvas-container.has-bg-media > #bgCanvas{ display:block; }
+body.bg-adjust #canvas-container canvas{ cursor:move; }
+.media-chip{
+  display:flex; align-items:center; gap:10px; margin:14px 0 4px;
+  padding:8px 8px 8px 12px; border-radius:12px;
+  background:var(--panel-overlay-weak); border:1px solid var(--panel-overlay-mid);
+}
+.media-chip .media-name{ flex:1; min-width:0; font:600 12px/1.35 var(--font-ui); color:var(--panel-ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.media-chip .media-meta{ display:block; font:400 11px/1.4 var(--font-ui); color:var(--panel-ink-faint); }
+.media-chip .btn{ width:auto; flex:none; padding:8px 12px; }
+
+button, input{ font-family: inherit; }
+:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Wordmark ---------- */
+.wordmark{
+  position:fixed; top:28px; left:30px; z-index:5;
+  pointer-events:none; user-select:none;
+}
+.wordmark .brand-logo{
+  color: #64158C; /* brand violet on light backdrops */
+  transition: color .25s ease;
+}
+.wordmark .brand-logo svg{
+  display:block; width:160px; height:auto;
+}
+.wordmark .sub{
+  margin-top:8px;
+  display:flex; align-items:center; gap:9px;
+  font: 600 10px/1 var(--font-ui);
+  letter-spacing:.22em; text-transform:uppercase;
+  color: var(--ink-on-light-dim);
+  transition: color .25s ease;
+}
+.wordmark .sub svg{ display:block; width:34px; height:9px; opacity:.85; }
+
+/* ---------- Viewport controls (rotate hint + reset) ---------- */
+.viewport-controls{
+  position:fixed; left:30px; bottom:26px; z-index:5;
+  display:flex; flex-direction:column; align-items:flex-start; gap:12px;
+}
+.hint{
+  font:500 11.5px/1.5 var(--font-ui);
+  color: var(--ink-on-light-dim);
+  pointer-events:none;
+  transition: color .25s ease;
+}
+.viewport-btn-row{ display:flex; gap:10px; align-items:center; }
+.nudge-group{ display:flex; flex-direction:column; gap:7px; }
+.nudge-group-label{
+  font:600 10px/1 var(--font-ui);
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color: var(--ink-on-light-dim);
+  transition: color .25s ease;
+}
+.nudge-btn, .reset-btn{
+  background: rgba(23,18,13,0.09);
+  border:1px solid rgba(23,18,13,0.2);
+  color: var(--ink-on-light);
+  cursor:pointer;
+  backdrop-filter: blur(10px);
+  transition: background .25s ease, border-color .25s ease, color .25s ease;
+}
+.nudge-btn{
+  display:flex; align-items:center; justify-content:center;
+  width:34px; height:34px; flex:none;
+  border-radius:10px;
+}
+.nudge-btn svg{ width:16px; height:16px; stroke: var(--accent-deep); transition: stroke .25s ease; }
+.nudge-gap{ width:2px; }
+
+.zoom-header{
+  display:flex; align-items:center; justify-content:space-between;
+}
+.zoom-value{
+  font:600 11px/1 var(--font-ui);
+  color: var(--ink-on-light-dim);
+  font-variant-numeric: tabular-nums;
+  transition: color .25s ease;
+}
+.viewport-slider{
+  -webkit-appearance:none; appearance:none;
+  display:block; width:190px; height:4px; border-radius:2px;
+  background: rgba(23,18,13,0.22);
+  outline:none; cursor:pointer; margin:2px 0 0;
+  transition: background .25s ease;
+}
+.viewport-slider::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none;
+  width:14px; height:14px; border-radius:50%;
+  background: var(--accent);
+  border:2px solid rgba(20,16,12,0.4);
+  cursor:pointer;
+  transition: transform .12s ease;
+}
+.viewport-slider::-webkit-slider-thumb:hover{ transform: scale(1.15); }
+.viewport-slider::-moz-range-thumb{
+  width:12px; height:12px; border-radius:50%;
+  background: var(--accent); border:2px solid rgba(20,16,12,0.4); cursor:pointer;
+}
+.viewport-slider::-moz-range-track{
+  height:4px; border-radius:2px; background:rgba(23,18,13,0.22);
+}
+.viewport-slider:disabled{ opacity:.4; cursor:not-allowed; }
+body.on-dark-bg .zoom-value{ color: var(--ink-dim); }
+body.on-dark-bg .viewport-slider{ background: rgba(255,255,255,0.28); }
+body.on-dark-bg .viewport-slider::-moz-range-track{ background: rgba(255,255,255,0.28); }
+
+.reset-btn{
+  display:flex; align-items:center; gap:7px;
+  padding: 9px 14px 9px 11px;
+  border-radius: 999px;
+  font: 600 12px/1 var(--font-ui);
+}
+.nudge-btn:hover, .reset-btn:hover{ background: rgba(23,18,13,0.16); border-color: rgba(23,18,13,0.32); }
+.reset-btn svg{ width:14px; height:14px; stroke: var(--accent-deep); transition: stroke .25s ease; }
+.reset-btn[aria-pressed="true"]{
+  background: rgba(23,18,13,0.24); border-color: rgba(23,18,13,0.42);
+}
+
+/* ---------- Dark-backdrop variant ---------- */
+/* The preview backdrop is user-chosen and can be any color, so the
+   wordmark and viewport controls can't commit to one fixed palette —
+   app.js measures the backdrop's perceived brightness whenever it
+   changes and toggles this class, swapping to the same light-on-dark
+   token set the side panel already uses (--ink / --accent-strong)
+   instead of inventing a third palette. */
+body.on-dark-bg .wordmark .brand-logo{ color: var(--logo-on-dark); }
+body.on-dark-bg .wordmark .sub{ color: var(--ink-dim); }
+body.on-dark-bg .hint{ color: var(--ink-dim); }
+body.on-dark-bg .nudge-group-label{ color: var(--ink-dim); }
+body.on-dark-bg .nudge-btn,
+body.on-dark-bg .reset-btn{
+  background: rgba(255,255,255,0.12);
+  border-color: rgba(255,255,255,0.26);
+  color: var(--ink);
+}
+body.on-dark-bg .nudge-btn:hover,
+body.on-dark-bg .reset-btn:hover{
+  background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.4);
+}
+body.on-dark-bg .nudge-btn svg,
+body.on-dark-bg .reset-btn svg{ stroke: var(--accent-strong); }
+body.on-dark-bg .reset-btn[aria-pressed="true"]{
+  background: rgba(255,255,255,0.32); border-color: rgba(255,255,255,0.5);
+}
+
+/* ---------- HUD hide/show ---------- */
+/* Hiding the panel also frees up the space it was avoiding — the guide
+   box and live shift both key off the panel's own on-screen width via
+   computeGuideRect(), so once it's display:none that function sees no
+   panel at all and the composition naturally recenters on its own,
+   with no extra JS needed here beyond just hiding the element. */
+body.hud-hidden .wordmark,
+body.hud-hidden .viewport-controls,
+body.hud-hidden .panel,
+body.hud-hidden .crop-guide{ display:none; }
+/* Agent mode: everything hidden, including the 'show controls' button and toasts. */
+body.agent-mode .wordmark,
+body.agent-mode .viewport-controls,
+body.agent-mode .panel,
+body.agent-mode .crop-guide,
+body.agent-mode .show-hud-btn,
+body.agent-mode .toast{ display:none !important; }
+#agentView{ display:none; position:fixed; inset:0; z-index:5; align-items:center; justify-content:center; background:#1a1a1a; }
+#agentView img{ max-width:100%; max-height:100%; display:block; }
+body.agent-mode #agentView{ display:flex; }
+body.agent-mode.agent-live #agentView{ display:none; }
+body.agent-mode:not(.agent-live) canvas{ visibility:hidden; }
+.show-hud-btn{
+  position:fixed; left:30px; bottom:26px; z-index:6;
+  display:none;
+}
+body.hud-hidden .show-hud-btn{ display:flex; }
+
+/* ---------- Crop guide ---------- */
+.crop-guide{
+  position:fixed; top:0; z-index:4; pointer-events:none;
+  border: 1.5px dashed rgba(255,255,255,0.9);
+  box-shadow: 0 0 0 9999px rgba(10,8,6,0.14), inset 0 0 0 1px rgba(20,16,12,0.22);
+  display:none;
+}
+.crop-guide.show{ display:block; }
+.crop-guide .corner{ position:absolute; width:22px; height:22px; }
+.crop-guide .corner.tl{ top:-2px; left:-2px; border-top:2.5px solid #fff; border-left:2.5px solid #fff; }
+.crop-guide .corner.tr{ top:-2px; right:-2px; border-top:2.5px solid #fff; border-right:2.5px solid #fff; }
+.crop-guide .corner.bl{ bottom:-2px; left:-2px; border-bottom:2.5px solid #fff; border-left:2.5px solid #fff; }
+.crop-guide .corner.br{ bottom:-2px; right:-2px; border-bottom:2.5px solid #fff; border-right:2.5px solid #fff; }
+.crop-guide-label{
+  position:absolute; top:14px; left:14px;
+  background: rgba(18,15,13,0.75);
+  color: #F6F1EA;
+  font: 600 11px/1 var(--font-ui);
+  letter-spacing:.04em;
+  padding:6px 10px;
+  border-radius:999px;
+  backdrop-filter: blur(6px);
+  border:1px solid rgba(255,255,255,0.14);
+  display:flex; align-items:center; gap:7px;
+  pointer-events:auto; cursor:pointer;
+  transition: background .15s ease, border-color .15s ease, transform .08s ease;
+}
+.crop-guide-label svg{ width:11px; height:11px; flex:none; opacity:.75; }
+.crop-guide-label:hover{ background: rgba(18,15,13,0.92); border-color: rgba(255,255,255,0.35); }
+.crop-guide-label:hover svg{ opacity:1; }
+.crop-guide-label:active{ transform: scale(0.97); }
+.crop-guide-label:focus-visible{ outline:2px solid var(--accent-strong); outline-offset:2px; }
+
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed; left:50%; bottom:28px; z-index:30;
+  transform:translate(-50%, 10px);
+  padding:11px 20px;
+  background: rgba(18,15,13,0.92);
+  border:1px solid rgba(255,255,255,0.13);
+  border-radius:999px;
+  color:var(--ink);
+  font:500 13px/1 var(--font-ui);
+  opacity:0; pointer-events:none;
+  transition: opacity .22s ease, transform .22s ease;
+  backdrop-filter: blur(10px);
+  white-space: nowrap;
+}
+.toast.show{ opacity:1; transform:translate(-50%, 0); }
+
+/* ---------- Export overlay ---------- */
+/* Covers the canvas AND the panel during multi-frame exports (video, PNG
+   sequence) — those temporarily repurpose the visible canvas for internal
+   work at a different size/framing, and without this the user would see
+   that intermediate state directly rather than a clean "working"
+   indicator. z-index sits above the panel (10) and toast (30) so it's
+   the true top layer and blocks pointer events on the panel too, not
+   just visually covering it. */
+.export-overlay{
+  position:fixed; inset:0; z-index:40;
+  display:none; align-items:center; justify-content:center;
+  background: rgba(20,17,14,0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+.export-overlay.show{ display:flex; }
+.export-overlay-content{
+  display:flex; flex-direction:column; align-items:center; gap:14px;
+  color:#F6F1EA; font:600 14px/1 var(--font-ui);
+}
+.export-spinner{
+  width:30px; height:30px; border-radius:50%;
+  border:3px solid rgba(246,241,234,0.25); border-top-color:#F6F1EA;
+  animation: export-spin 0.8s linear infinite;
+}
+@keyframes export-spin{ to{ transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce){
+  .export-spinner{ animation: none; }
+}
+
+/* ---------- Fatal error overlay ---------- */
+.fatal-error{
+  position:fixed; inset:0; z-index:100; display:none;
+  align-items:center; justify-content:center; text-align:center;
+  background:#171310; color:var(--ink); padding:40px;
+  font:500 15px/1.6 var(--font-ui);
+}
+.fatal-error .box{ max-width:440px; }
+.fatal-detail{
+  margin:16px 0 0; padding:10px 12px; text-align:left;
+  background:rgba(255,255,255,0.07); border-radius:8px;
+  font:12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color:var(--ink-dim); white-space:pre-wrap; word-break:break-word; user-select:text;
+}
+.fatal-error h2{ font: 500 20px/1.3 var(--font-ui); margin:0 0 10px; color:var(--accent-strong); }
+
+/* ---------- Panel ---------- */
+.panel{
+  position:fixed; top:24px; right:24px; bottom:24px;
+  width:308px; z-index:10;
+  background: var(--panel-bg);
+  border:1px solid var(--panel-border);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  padding: 26px 22px 22px;
+  overflow-y:auto;
+  scrollbar-gutter: stable;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+}
+.panel::-webkit-scrollbar{ width:6px; }
+.panel::-webkit-scrollbar-thumb{ background: var(--panel-scrollbar); border-radius:3px; }
+
+.panel-title{
+  font: 600 12px/1 var(--font-ui);
+  letter-spacing:.1em; text-transform:uppercase;
+  color: var(--panel-ink);
+  margin: 0 0 4px;
+}
+.panel-caption{
+  font: 400 12px/1.5 var(--font-ui);
+  color: var(--panel-ink-faint);
+  margin: 0 0 4px;
+}
+
+.section-bulk-actions{
+  display:flex; align-items:center; justify-content:flex-start; gap:8px;
+  margin: 8px 0 16px;
+}
+.link-btn{
+  background: var(--panel-overlay-weak);
+  border:1px solid var(--panel-overlay-mid);
+  padding:6px 13px; margin:0;
+  border-radius:999px;
+  font:600 11px/1 var(--font-ui); color: var(--panel-ink-dim);
+  cursor:pointer;
+  transition: color .15s ease, background .15s ease, border-color .15s ease;
+}
+.link-btn:hover{ color: var(--accent); background: var(--panel-overlay-mid); border-color: var(--panel-overlay-strong); }
+
+.hist-btns{ margin-left:auto; display:flex; gap:6px; }
+.hist-btn{
+  display:flex; align-items:center; justify-content:center;
+  width:30px; height:26px; padding:0; border-radius:999px;
+  background: var(--panel-overlay-weak); border:1px solid var(--panel-overlay-mid);
+  color: var(--panel-ink-dim); cursor:pointer;
+  transition: color .15s ease, background .15s ease, border-color .15s ease, opacity .15s ease;
+}
+.hist-btn svg{ width:14px; height:14px; }
+.hist-btn:hover:not(:disabled){ color: var(--accent); background: var(--panel-overlay-mid); border-color: var(--panel-overlay-strong); }
+.hist-btn:disabled{ opacity:.38; cursor:default; }
+
+.section{ padding: 20px 0; border-top:1px solid var(--divider); }
+.section:first-of-type{ border-top:none; padding-top:18px; }
+
+.section-label{
+  font: 600 10.5px/1 var(--font-ui);
+  letter-spacing:.14em; text-transform:uppercase;
+  color: var(--panel-ink-dim);
+  margin: 0 0 15px;
+}
+
+.control-block + .control-block{ margin-top:18px; }
+
+.section-toggle{
+  position:relative;
+  display:flex; align-items:center; justify-content:space-between;
+  width:100%; background:none; border:none; padding:6px 0; margin:-6px 0 9px;
+  cursor:pointer; color:inherit; font:inherit; text-align:left;
+}
+.section-toggle::before{
+  content:'';
+  position:absolute; top:0; bottom:0; left:-8px; right:-8px;
+  border-radius:8px;
+  background:transparent;
+  transition: background .15s ease;
+}
+.section-toggle:hover::before{ background: var(--panel-overlay-weak); }
+.section-toggle .section-label{ margin:0; }
+.section-chevron{
+  width:14px; height:14px; flex:none;
+  color: var(--panel-ink-dim);
+  transition: transform .2s ease, color .25s ease;
+}
+.section-toggle[aria-expanded="true"] .section-chevron{ transform: rotate(180deg); }
+
+.section-collapse{
+  display:grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows .25s ease;
+}
+.section-collapse.open{ grid-template-rows: 1fr; }
+.section-collapse-inner{ overflow:hidden; min-height:0; padding:0 4px; margin:0 -4px; }
+@media (prefers-reduced-motion: reduce){
+  .section-collapse{ transition:none; }
+}
+
+.control-row{
+  display:flex; align-items:baseline; justify-content:space-between;
+  margin-bottom:9px;
+  font: 500 13px/1 var(--font-ui);
+  color: var(--panel-ink);
+}
+.control-row .val{
+  color: var(--panel-ink-dim);
+  font-variant-numeric: tabular-nums;
+  font-weight:500; font-size:12.5px;
+}
+
+.segment-group{ display:flex; gap:6px; }
+.segment-btn{
+  flex:1;
+  background: var(--panel-overlay-weak);
+  border:1px solid var(--panel-overlay-mid);
+  color: var(--panel-ink-dim);
+  padding:8px 0;
+  border-radius:10px;
+  font:600 13px/1 var(--font-ui);
+  cursor:pointer;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.segment-btn:hover{ background: var(--panel-overlay-mid); }
+.segment-btn:disabled{ opacity:.4; cursor:not-allowed; }
+.segment-btn[aria-pressed="true"]{
+  background: var(--accent); border-color: var(--accent); color:#FFFFFF;
+}
+
+input[type=range]{
+  -webkit-appearance:none; appearance:none;
+  width:100%; height:4px; border-radius:2px;
+  background: var(--panel-overlay-mid);
+  outline:none; cursor:pointer; margin:0;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; appearance:none;
+  width:16px; height:16px; border-radius:50%;
+  background: var(--accent);
+  border:2px solid rgba(20,16,12,0.4);
+  cursor:pointer;
+  transition: transform .12s ease;
+}
+input[type=range]::-webkit-slider-thumb:hover{ transform: scale(1.15); }
+input[type=range]::-moz-range-thumb{
+  width:14px; height:14px; border-radius:50%;
+  background: var(--accent); border:2px solid rgba(20,16,12,0.4); cursor:pointer;
+}
+input[type=range]::-moz-range-track{
+  height:4px; border-radius:2px; background:var(--panel-overlay-mid);
+}
+
+.select-wrap{ position:relative; }
+select.select{
+  -webkit-appearance:none; -moz-appearance:none; appearance:none;
+  width:100%; padding:11px 36px 11px 14px;
+  background: var(--panel-overlay-weak); border:1px solid var(--panel-overlay-mid);
+  border-radius:999px;
+  color: var(--panel-ink); font:600 13px/1 var(--font-ui);
+  cursor:pointer; outline:none;
+  transition: background .15s ease, border-color .15s ease;
+}
+select.select:hover{ background:var(--panel-overlay-mid); border-color:var(--panel-overlay-strong); }
+select.select:disabled{ opacity:.5; cursor:not-allowed; }
+select.select option{ background:var(--panel-option-bg); color:var(--panel-option-text); }
+select.select option:disabled{ color: var(--panel-option-faint); }
+.select-wrap::after{
+  content:''; position:absolute; right:15px; top:50%;
+  width:7px; height:7px;
+  border-right:2px solid var(--panel-ink-dim); border-bottom:2px solid var(--panel-ink-dim);
+  transform: translateY(-65%) rotate(45deg);
+  pointer-events:none;
+}
+
+.swatch-row{ display:flex; gap:10px; flex-wrap:wrap; }
+.swatch-break{ flex-basis:100%; height:0; }
+.swatch-row-secondary{ flex-basis:100%; display:flex; gap:10px; flex-wrap:wrap; }
+.swatch:disabled{ opacity:.4; cursor:not-allowed; }
+.swatch:disabled:hover{ transform:none; }
+.swatch{
+  width:27px; height:27px; border-radius:50%;
+  border:2px solid var(--panel-overlay-mid);
+  cursor:pointer; padding:0; position:relative;
+  transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+}
+.swatch:hover{ transform: translateY(-1px); }
+.swatch[aria-pressed="true"]{
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.swatch-custom{
+  display:flex; align-items:center; justify-content:center;
+  background: #967F80;
+}
+.swatch-custom svg{
+  width:12px; height:12px; color:#fff;
+  filter: drop-shadow(0 0 1.5px rgba(0,0,0,0.55));
+}
+.swatch-custom.has-value.icon-on-light svg{
+  color:#17120D;
+  filter: drop-shadow(0 0 1.5px rgba(255,255,255,0.55));
+}
+.color-input-hidden{
+  position:absolute; width:1px; height:1px;
+  opacity:0; pointer-events:none; border:0; padding:0; margin:0;
+}
+
+.panel-footer{
+  margin-top:2px; padding-top:16px;
+  border-top:1px solid var(--divider);
+  font:400 11px/1.65 var(--font-ui);
+  color: var(--panel-ink-faint);
+  user-select:text; /* so the version can be copied into a support message */
+}
+.panel-footer-name{ font-weight:600; color: var(--panel-ink-dim); }
+.row-caption{
+  margin-top:10px;
+  font: 400 11.5px/1.5 var(--font-ui);
+  color: var(--panel-ink-faint);
+}
+
+.toggle-row{
+  display:flex; align-items:center; justify-content:space-between;
+}
+.toggle-row .label{
+  font: 500 13.5px/1.3 var(--font-ui); color: var(--panel-ink);
+}
+.toggle-row .desc{
+  font: 400 11.5px/1.4 var(--font-ui); color: var(--panel-ink-faint); margin-top:3px;
+}
+
+.switch{ position:relative; display:inline-block; width:40px; height:23px; flex:none; }
+.switch input{ position:absolute; inset:0; opacity:0; margin:0; cursor:pointer; z-index:1; }
+.switch .track{
+  position:absolute; inset:0; background:var(--panel-overlay-mid);
+  border-radius:999px; transition: background .18s ease;
+}
+.switch .knob{
+  position:absolute; top:3px; left:3px; width:17px; height:17px; border-radius:50%;
+  background:#FFFFFF; transition: transform .18s ease, background .18s ease;
+  box-shadow: 0 1px 3px rgba(0,0,0,.35);
+}
+.switch input:checked ~ .track{ background: var(--accent); }
+.switch input:checked ~ .knob{ transform: translateX(17px); }
+.switch input:focus-visible ~ .track{ outline:2px solid var(--accent); outline-offset:2px; }
+.switch input:disabled{ cursor:not-allowed; }
+.toggle-row.is-locked{ opacity:.5; }
+
+.btn{
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  width:100%; padding:11px 14px; border-radius:999px;
+  background: var(--panel-overlay-weak); border:1px solid var(--panel-overlay-mid);
+  color: var(--panel-ink); font: 600 12.5px/1 var(--font-ui); letter-spacing:.01em;
+  cursor:pointer; transition: background .15s ease, border-color .15s ease, transform .08s ease;
+}
+.btn:hover{ background:var(--panel-overlay-mid); border-color:var(--panel-overlay-strong); }
+.btn:active{ transform: scale(0.98); }
+.btn:disabled{ opacity:.42; cursor:not-allowed; transform:none; }
+.nudge-btn:disabled, .reset-btn:disabled{ opacity:.4; cursor:not-allowed; pointer-events:none; }
+.btn svg{ width:14px; height:14px; stroke: currentColor; flex:none; }
+.btn.primary{ background: var(--accent); border-color: var(--accent); color:#FFFFFF; }
+.btn.primary:hover{ background: var(--accent-strong); border-color: var(--accent-strong); }
+
+.btn.stack + .btn.stack{ margin-top:9px; }
+
+.rec-dot{
+  width:7px; height:7px; border-radius:50%; background:#E5533D; flex:none;
+  animation: pulse 1s ease-in-out infinite;
+}
+@keyframes pulse{ 0%,100%{ opacity:1;} 50%{ opacity:.3; } }
+
+/* ---------- Mobile: panel becomes a bottom sheet ---------- */
+@media (max-width: 760px){
+  .panel{
+    top:auto; left:0; right:0; bottom:0; width:auto;
+    max-height:58vh; border-radius: 22px 22px 0 0;
+    padding: 20px 20px 24px;
+  }
+  .wordmark{ top:18px; left:18px; }
+  .wordmark .brand-logo svg{ width:130px; }
+  .viewport-controls{ left:auto; right:18px; top:18px; bottom:auto; align-items:flex-end; text-align:right; }
+  .viewport-btn-row{ flex-wrap:wrap; justify-content:flex-end; }
+  .toast{ bottom:auto; top:18px; }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .reset-btn, .btn, .swatch{ transition:none; }
+}

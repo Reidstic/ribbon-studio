@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<!--
+  PerfectGift Ribbon Studio - created by Matchstic with Claude.
+  Source is split into css/ and js/ (plain scripts, no build step). See README.md and
+  docs/ARCHITECTURE.md for the file map and the rules that must hold. The app version
+  lives in js/config.js (APP_INFO).
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>PerfectGift — Ribbon Studio</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+
+<!-- Pinned on purpose: three.js r128 (do not upgrade without re-checking every color). -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <div id="canvas-container"><canvas id="bgCanvas" aria-hidden="true"></canvas></div>
+
+  <div class="crop-guide" id="cropGuide">
+    <button type="button" class="crop-guide-label" id="cropGuideLabel" title="Click to switch ratio" aria-label="Export crop ratio — click to switch"><span id="cropGuideLabelText">Export crop · 1:1</span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+  </div>
+
+  <div class="wordmark">
+    <div class="brand-logo"><svg viewBox="0 0 7057 934" fill="none"><path d="M595.902.75l-57.86,290.897,50.409-64.97c58.442-75.294,173.224-71.205,226.176,8.028,52.955,79.275,12.795,186.858-79.137,212.038l-79.303,21.722,277.48,55.192v-118.258C933.667,53.513,907.867,5.432,595.902.75Z" fill="currentColor"/><path d="M336.099,314.834h0c-47.45-42.831-109.422-54.862-195.011-37.821l-12.747-64.095c106.069-21.087,188.357-3.609,251.54,53.419,29.423,26.578,52.278,59.5,71.98,94.961L523.664.333h-118.265C53.531.333,5.449,26.124.769,338.088l407.771,81.113c-20.415-40.907-42.726-77.526-72.441-104.367Z" fill="currentColor"/><path d="M293.933,667.246l136.399-175.747-214.566,58.758c-48.871,13.387-70.223,70.591-42.072,112.724h0c28.105,42.065,89.11,44.385,120.239,4.265Z" fill="currentColor"/><path d="M760.306,271.019h0c-28.129-42.11-89.196-44.275-120.24-4.266l-136.397,175.746,214.565-58.756c48.873-13.387,70.225-70.591,42.072-112.724Z" fill="currentColor"/><path d="M597.898,619.144h0c47.446,42.853,109.411,54.863,195.013,37.843l12.744,64.073c-93.301,18.572-181.19,10.106-251.54-53.419-29.423-26.557-52.278-59.5-71.98-94.938l-71.802,360.963h118.265c351.868,0,399.951-25.791,404.63-337.755l-407.769-81.113c20.413,40.907,42.726,77.526,72.438,104.346Z" fill="currentColor"/><path d="M119.371,699.273h0c-52.953-79.256-12.793-186.86,79.139-212.039l79.301-21.699L.334,410.32v118.281c0,351.864,25.799,399.945,337.765,404.626l57.86-290.875-50.411,64.948c-58.398,75.251-173.262,71.183-226.176-8.027Z" fill="currentColor"/><path d="M2318.66,391.289h0v-32.003h-67.987v464.998h67.987v-299.994c0-85.006,37.013-95.003,82.01-95.003,9.996,0,19.994,1.007,29.006,4.004v-74.004c-4.003-.984-11.002-.984-15.005-.984-44.998,0-75.01,9.998-96.01,32.987Z" fill="currentColor"/><path d="M2630.662,276.293h0c0-39.003,9.013-92.991,71.006-92.991,18.003,0,36.006,1.991,50.007,7v-66.019c-16.013-3.981-34.017-4.986-50.007-4.986-100.013,0-138.01,78.99-138.01,163.995v75.994h-60.988v65.013h60.988v399.984h67.002v-399.984h74.003v-65.013h-74.003v-82.993Z" fill="currentColor"/><path d="M1938.665,349.29h0c-142,0-242,99.006-242,243.009,0,147.985,104,242.003,240.999,242.003,109.001,0,193-59.019,225.999-153.016h-76.999c-24.999,47.009-70.001,85.006-148,85.006-106,0-159-74.002-170-149.997h407.999v-26.994c0-141.005-93.998-240.012-237.999-240.012ZM1772.667,551.284c12.997-67.988,64.999-131.994,163.998-131.994,102.001,0,157,58.997,166.001,131.994h-329.999Z" fill="currentColor"/><path d="M1475.665,124.284h0-191.999v700h71.999v-283.981h120c139.7,0,220.002-75.514,220.002-213.018,0-128.691-66.001-203-220.002-203ZM1484.807,469.1h0s-129.142.197-129.142.197V196.296h120c59.204,0,144.001,10.26,144.001,130.989,0,104.497-59.403,141.815-134.858,141.815Z" fill="currentColor"/><path d="M3840.658,206.294h0s-67.003,0-67.003,0v152.993h-63v65.013h63v306.994c0,49,29.006,103.009,106.005,103.009,16.998,0,40.01-3.019,54.011-10.019v-61.993c-15.008,5.01-29.007,7-42.001,7-37.996,0-51.012-25.987-51.012-67.003v-277.987h100.998v-65.014h-100.998v-152.993Z" fill="currentColor"/><path d="M5251.674,206.294h0s-67.003,0-67.003,0v152.993h-186.009v-82.993c0-39.003,9.013-92.991,71.006-92.991,18.003,0,36.006,1.991,50.007,7v-66.019c-16.013-3.981-34.015-4.986-50.007-4.986-100.013,0-138.01,78.99-138.01,163.995v75.994h-60.986v65.013h60.986v399.984h67.004v-399.984h186.009v306.994c0,49,28.985,103.009,105.983,103.009,17.02,0,40.01-3.019,54.009-10.019v-61.993c-15.005,5.01-29.006,7-42,7-37.996,0-50.99-25.987-50.99-67.003v-277.987h100.998v-65.014h-100.998v-152.993Z" fill="currentColor"/><path d="M5546.657,592.299h-.002c0,147.985,104.016,242.003,241.02,242.003,56,0,106.991-17.019,147-45.018v-105c-25.003,45.018-72.013,81.002-146.015,81.002-117.993,0-170.997-89.993-170.997-173.994,0-81.003,51.013-172.003,169.007-172.003,74.002,0,121.998,36.006,148.006,82.994v-106.992c-40.009-29.006-89.009-46.002-146.015-46.002-141.992,0-242.003,99.006-242.003,243.01Z" fill="currentColor"/><path d="M5468.674,736.303c-26.008,0-49,22.99-49,49s22.991,49,49,49,49-23.012,49-49-23.012-49-49-49Z" fill="currentColor"/><path d="M6228.653,349.29h0c-141.992,0-241.981,99.006-241.981,243.009,0,147.985,103.994,242.987,240.998,242.987,140.983,0,240.996-99.991,240.996-245.984,0-131.01-96.01-240.013-240.013-240.013ZM6228.653,766.293c-117.995,0-170.997-91-170.997-175,0-81.004,51.013-172.003,169.007-172.003,121.996,0,169.99,96.009,169.99,172.003,0,77-43.99,175-168,175Z" fill="currentColor"/><path d="M6929.66,349.293v-.002c-54.994,0-92.991,29.006-110.994,54.993-16.997-35.984-64.007-54.993-114.013-54.993-44.997,0-75.993,15.005-95.987,40.994v-30.998h-68.01v464.998h68.01v-301.984c0-84,36.007-107.997,79.997-107.997,47.009,0,77,16.998,77,89.994v319.988h67.003v-306.994c0-78.991,37.997-102.988,81.004-102.988,46.002,0,75.994,16.998,75.994,89.995v319.988h67.003v-344.99c0-85.99-54.009-130.003-127.007-130.003Z" fill="currentColor"/><path d="M4354.662,537.284h198.997v168c-49.985,39.003-103.994,55.016-179.988,55.016-169.005,0-286.015-117.01-286.015-282.998,0-172.003,114.012-289.012,284.002-289.012,78.006,0,166.009,33.993,225.007,102.002v-98c-50.007-50.007-137.003-78.005-221.004-78.005-212.997,0-365.99,151.002-365.99,365.005,0,207.003,154.984,355.01,363.999,355.01,100.998,0,184.998-26.01,252-100.013v-267.006h-271.009v70Z" fill="currentColor"/><path d="M2972.659,349.29h0c-141.992,0-241.981,99.006-241.981,243.009,0,147.985,103.993,242.003,240.996,242.003,108.981,0,192.982-59.019,225.99-153.016h-76.999c-25.003,47.009-70,85.006-148.006,85.006-105.985,0-158.988-74.002-169.99-149.997h407.991v-26.994c0-141.005-93.997-240.012-238-240.012ZM2806.67,551.284c12.994-67.988,64.991-131.994,163.997-131.994,102.002,0,156.998,58.997,165.987,131.994h-329.984Z" fill="currentColor"/><path d="M3261.672,592.299h-.001c0,147.985,103.994,242.003,240.998,242.003,56,0,106.99-17.019,146.999-45.018v-105c-25.003,45.018-72.012,81.002-145.994,81.002-118.015,0-171.019-89.993-171.019-173.994,0-81.003,51.013-172.003,169.007-172.003,74.002,0,121.996,36.006,148.006,82.994v-106.992c-40.009-29.006-89.008-46.002-145.994-46.002-142.012,0-242.003,99.006-242.003,243.01Z" fill="currentColor"/><path d="M4755.674,215.285c-25.003,0-46.002,19.009-46.002,45.018,0,24.981,20.999,45.98,46.002,45.98,25.987,0,45.981-21,45.981-45.98,0-26.01-19.994-45.018-45.981-45.018Z" fill="currentColor"/><rect x="4721.658" y="359.286" width="68.01" height="464.998" fill="currentColor"/></svg></div>
+    <div class="sub">
+      Ribbon Studio
+      <svg viewBox="0 0 36 9" fill="none"><path d="M1 6C5 1 9 8 13 4S21 1 25 4s8 4 10 1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    </div>
+  </div>
+
+  <div class="viewport-controls">
+    <div class="hint" id="rotateHint">Drag to rotate · Scroll to zoom · Right‑drag to pan</div>
+    <div class="viewport-btn-row">
+      <button class="reset-btn" id="resetViewBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 1 1 3 6.7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 17v-5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Reset view
+      </button>
+      <button class="reset-btn" id="topViewBtn" type="button" title="View from directly above, ribbon upright">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v10M8 9l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 19h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Top
+      </button>
+      <button class="reset-btn" id="guidesToggleBtn" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M6 2v4M2 6h4M6 22v-4M2 18h4M22 6h-4M18 2v4M22 18h-4M18 22v-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Guides
+      </button>
+      <button class="reset-btn" id="hideHudBtn" type="button" title="Hide all controls">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Hide HUD
+      </button>
+    </div>
+    <div class="nudge-group">
+      <span class="nudge-group-label">Rotate</span>
+      <div class="viewport-btn-row">
+        <button class="nudge-btn" id="yawLeftBtn" type="button" title="Rotate left (←)" aria-label="Rotate left">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="nudge-btn" id="yawRightBtn" type="button" title="Rotate right (→)" aria-label="Rotate right">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="nudge-gap"></div>
+        <button class="nudge-btn" id="pitchUpBtn" type="button" title="Rotate up (↑)" aria-label="Rotate up">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5M6 11l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="nudge-btn" id="pitchDownBtn" type="button" title="Rotate down (↓)" aria-label="Rotate down">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M18 13l-6 6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="nudge-group">
+      <span class="nudge-group-label">Pan</span>
+      <div class="viewport-btn-row">
+        <button class="nudge-btn" id="panLeftBtn" type="button" title="Pan left (⌘←)" aria-label="Pan left">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M19 12H5M11 6l-6 6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="nudge-btn" id="panRightBtn" type="button" title="Pan right (⌘→)" aria-label="Pan right">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="nudge-gap"></div>
+        <button class="nudge-btn" id="panUpBtn" type="button" title="Pan up (⌘↑)" aria-label="Pan up">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5M6 11l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="nudge-btn" id="panDownBtn" type="button" title="Pan down (⌘↓)" aria-label="Pan down">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M18 13l-6 6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="nudge-group">
+      <div class="zoom-header">
+        <span class="nudge-group-label">Zoom</span>
+        <span class="zoom-value" id="zoomVal">11%</span>
+      </div>
+      <input type="range" id="zoomSlider" class="viewport-slider" min="0" max="100" value="11" aria-label="Zoom percentage" />
+    </div>
+  </div>
+
+  <button class="reset-btn show-hud-btn" id="showHudBtn" type="button" title="Show controls">
+    <svg viewBox="0 0 24 24" fill="none"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+    Show HUD
+  </button>
+
+  <div class="export-overlay" id="exportOverlay">
+    <div class="export-overlay-content">
+      <div class="export-spinner"></div>
+      <div id="exportOverlayText">Recording…</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="fatal-error" id="fatalError">
+    <div class="box">
+      <h2 id="fatalTitle">Couldn't load the 3D engine</h2>
+      <div id="fatalBody">Check your connection and reload the page to try again.</div>
+      <pre id="fatalDetail" class="fatal-detail" style="display:none;"></pre>
+    </div>
+  </div>
+
+  <div class="panel" id="panel">
+    <div class="panel-title">Asset controls</div>
+    <div class="panel-caption">Build an on‑brand ribbon, then export it as a ready‑to‑drop‑in asset.</div>
+
+    <div class="section-bulk-actions">
+      <button type="button" id="expandAllBtn" class="link-btn">Expand all</button>
+      <button type="button" id="collapseAllBtn" class="link-btn">Collapse all</button>
+      <div class="hist-btns">
+        <button type="button" id="undoBtn" class="hist-btn" aria-label="Undo" title="Undo (Ctrl/⌘ Z)" disabled>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M9 14L4 9l5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" id="redoBtn" class="hist-btn" aria-label="Redo" title="Redo (Shift + Ctrl/⌘ Z)" disabled>
+          <svg viewBox="0 0 24 24" fill="none"><path d="M15 14l5-5-5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="section">
+      <button class="section-toggle" id="layoutToggle" type="button" aria-expanded="false" aria-controls="layoutCollapse">
+        <span class="section-label">Layout</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="section-collapse" id="layoutCollapse">
+        <div class="section-collapse-inner">
+          <div class="toggle-row">
+            <div>
+              <div class="label">Flatten fill</div>
+              <div class="desc">Fills the frame edge-to-edge; locks the camera to a flat overhead view</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="flattenToggle" aria-label="Toggle flatten fill mode" />
+              <span class="track"></span><span class="knob"></span>
+            </label>
+          </div>
+
+          <div class="control-block" style="margin-top:16px;">
+            <div class="control-row"><span>Perspective</span><span class="val" id="perspectiveVal">67%</span></div>
+            <input type="range" id="perspectiveSlider" min="0" max="100" value="67" aria-label="Perspective amount" />
+            <div class="row-caption">Lower for a flatter, more isometric look</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <button class="section-toggle" id="ribbonToggle" type="button" aria-expanded="false" aria-controls="ribbonCollapse">
+        <span class="section-label">Ribbon</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="section-collapse" id="ribbonCollapse">
+        <div class="section-collapse-inner">
+          <div class="control-block">
+            <div class="control-row"><span>Width</span><span class="val" id="widthVal">45%</span></div>
+            <input type="range" id="widthSlider" min="0" max="100" value="45" aria-label="Ribbon width" />
+          </div>
+
+          <div class="control-block">
+            <div class="control-row"><span>Waviness</span><span class="val" id="wavinessVal">55%</span></div>
+            <input type="range" id="wavinessSlider" min="0" max="100" value="55" aria-label="Ribbon curve waviness" />
+          </div>
+
+          <div class="control-block">
+            <div class="control-row"><span>Thickness</span><span class="val" id="thicknessVal">40%</span></div>
+            <input type="range" id="thicknessSlider" min="0" max="100" value="40" aria-label="Ribbon thickness" />
+            <div class="row-caption">Real depth — a thin edge that catches the light. 0 is paper-thin. With Shine off the edge is flat color</div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-row"><span>Stripes</span></div>
+            <div class="segment-group" role="group" aria-label="Number of stripes" id="stripeCountGroup">
+              <button type="button" class="segment-btn" data-count="1" aria-pressed="true">1</button>
+              <button type="button" class="segment-btn" data-count="2" aria-pressed="false">2</button>
+              <button type="button" class="segment-btn" data-count="3" aria-pressed="false">3</button>
+            </div>
+          </div>
+
+          <div class="control-block" id="stripeGapBlock" style="display:none;">
+            <div class="control-row"><span>Gap</span><span class="val" id="stripeGapVal">0%</span></div>
+            <input type="range" id="stripeGapSlider" min="0" max="100" value="0" aria-label="Space between stripes" />
+          </div>
+
+          <div class="control-block">
+            <button class="btn" id="rerollBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M4 12a8 8 0 0 1 13.66-5.66M20 12a8 8 0 0 1-13.66 5.66" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 3v4h-4M6 21v-4h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Reroll shape
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <button class="section-toggle" id="colorToggle" type="button" aria-expanded="false" aria-controls="colorCollapse">
+        <span class="section-label">Color</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="section-collapse" id="colorCollapse">
+        <div class="section-collapse-inner">
+          <div class="row-caption" id="alphaMaskNote" style="display:none; margin:0 0 16px;">Alpha mask is on, so colors and shine are locked. Turn it off under Export.</div>
+
+          <div class="control-block">
+            <div class="control-row"><span id="ribbonColorLabel">Ribbon</span></div>
+            <div class="swatch-row" id="ribbonSwatches" role="group" aria-label="Ribbon color"></div>
+          </div>
+
+          <div class="control-block" id="stripe2ColorBlock" style="display:none;">
+            <div class="control-row"><span>Stripe 2</span></div>
+            <div class="swatch-row" id="stripe2Swatches" role="group" aria-label="Stripe 2 color"></div>
+          </div>
+
+          <div class="control-block" id="stripe3ColorBlock" style="display:none;">
+            <div class="control-row"><span>Stripe 3</span></div>
+            <div class="swatch-row" id="stripe3Swatches" role="group" aria-label="Stripe 3 color"></div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-row"><span>Backdrop</span></div>
+            <div class="swatch-row" id="bgSwatches" role="group" aria-label="Backdrop color"></div>
+            <div class="row-caption">Included in video exports. Optional for PNG — see Export.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <button class="section-toggle" id="bgMediaToggle" type="button" aria-expanded="false" aria-controls="bgMediaCollapse">
+        <span class="section-label">Background</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="section-collapse" id="bgMediaCollapse">
+        <div class="section-collapse-inner">
+          <div class="row-caption" style="margin-top:0; margin-bottom:14px;">Optional image or video that fills the export frame behind the ribbon. It replaces the backdrop color in PNG (with backdrop), MP4 and WebM exports.</div>
+          <input type="file" id="bgFileInput" accept="image/*,video/*" style="display:none;" />
+          <button class="btn" id="bgChooseBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.6" stroke="currentColor" stroke-width="2"/><path d="M21 16l-5-5-8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="bgChooseLabel">Choose image or video</span>
+          </button>
+
+          <div id="bgMediaControls" style="display:none;">
+            <div class="media-chip">
+              <div class="media-name"><span id="bgMediaName">—</span><span class="media-meta" id="bgMediaMeta"></span></div>
+              <button class="btn" id="bgRemoveBtn" type="button" aria-label="Remove background media">Remove</button>
+            </div>
+
+            <div class="control-block" style="margin-top:16px;">
+              <div class="control-row"><span>Zoom</span><span class="val" id="bgZoomVal">100%</span></div>
+              <input type="range" id="bgZoomSlider" min="100" max="400" step="1" value="100" aria-label="Background zoom" />
+            </div>
+            <div class="control-block">
+              <div class="control-row"><span>Position left / right</span><span class="val" id="bgXVal">50%</span></div>
+              <input type="range" id="bgXSlider" min="0" max="100" step="1" value="50" aria-label="Background horizontal position" />
+            </div>
+            <div class="control-block">
+              <div class="control-row"><span>Position up / down</span><span class="val" id="bgYVal">50%</span></div>
+              <input type="range" id="bgYSlider" min="0" max="100" step="1" value="50" aria-label="Background vertical position" />
+            </div>
+            <div class="control-block">
+              <div class="control-row"><span>Darken / lighten</span><span class="val" id="bgShadeVal">0%</span></div>
+              <input type="range" id="bgShadeSlider" min="-100" max="100" step="1" value="0" aria-label="Darken or lighten the background" />
+            </div>
+            <div class="row-caption" style="margin-top:2px;">Darken or lighten to help the ribbon stand out. At 100% the media fills the frame (the overflow is cropped). Zoom in to crop tighter, then position it.</div>
+
+            <div class="control-block" id="bgStartBlock" style="display:none; margin-top:16px;">
+              <div class="control-row"><span>Video start</span><span class="val" id="bgStartVal">0.0 s</span></div>
+              <input type="range" id="bgStartSlider" min="0" max="10" step="0.1" value="0" aria-label="Background video start time" />
+            </div>
+
+            <div style="display:flex; gap:8px; margin-top:16px;">
+              <button class="btn" id="bgAdjustBtn" type="button" aria-pressed="false" style="flex:1;">Drag to adjust</button>
+              <button class="btn" id="bgResetFramingBtn" type="button" style="flex:none; width:auto; padding:11px 16px;">Reset framing</button>
+            </div>
+            <div class="row-caption" id="bgMediaNote"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <button class="section-toggle" id="surfaceToggle" type="button" aria-expanded="false" aria-controls="surfaceCollapse">
+        <span class="section-label">Surface</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="section-collapse" id="surfaceCollapse">
+        <div class="section-collapse-inner">
+          <div class="toggle-row" id="shadingRow">
+            <div>
+              <div class="label">Shine</div>
+              <div class="desc">Glossy highlights vs. flat color</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="shadingToggle" checked aria-label="Toggle ribbon shine" />
+              <span class="track"></span><span class="knob"></span>
+            </label>
+          </div>
+
+          <div class="control-block" style="margin-top:16px;">
+            <div class="control-row"><span>Glossiness</span><span class="val" id="glossVal">65%</span></div>
+            <input type="range" id="glossSlider" min="0" max="100" value="65" aria-label="Glossiness" />
+            <div class="row-caption">Satin to glossy — only visible when Shine is on</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <button class="section-toggle" id="lightToggle" type="button" aria-expanded="false" aria-controls="lightCollapse">
+        <span class="section-label">Light</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="section-collapse" id="lightCollapse">
+        <div class="section-collapse-inner">
+          <div class="control-block">
+            <div class="control-row"><span>Angle</span><span class="val" id="lightAzVal">40°</span></div>
+            <input type="range" id="lightAzSlider" min="0" max="359" step="1" value="40" aria-label="Light angle" />
+          </div>
+
+          <div class="control-block" style="margin-top:16px;">
+            <div class="control-row"><span>Height</span><span class="val" id="lightElVal">42°</span></div>
+            <input type="range" id="lightElSlider" min="5" max="85" step="1" value="42" aria-label="Light height" />
+          </div>
+          <div class="row-caption">Moves the highlight — only visible when Shine is on</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <button class="section-toggle" id="motionToggle" type="button" aria-expanded="false" aria-controls="motionCollapse">
+        <span class="section-label">Motion</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="section-collapse" id="motionCollapse">
+        <div class="section-collapse-inner">
+          <div class="row-caption" style="margin-top:0; margin-bottom:14px;">Flow adds a subtle ripple, like a flag.</div>
+
+          <button class="btn" id="playPauseBtn" type="button" aria-pressed="false">
+            <svg id="playIcon" viewBox="0 0 24 24" style="fill:currentColor; stroke:none;"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="pauseIcon" viewBox="0 0 24 24" style="fill:currentColor; stroke:none; display:none;"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+            <span id="playPauseLabel">Play</span>
+          </button>
+
+          <div class="toggle-row" style="margin-top:16px;">
+            <div>
+              <div class="label">Reverse</div>
+              <div class="desc">Play the flow backward</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="directionToggle" aria-label="Reverse animation direction" />
+              <span class="track"></span><span class="knob"></span>
+            </label>
+          </div>
+
+          <div class="control-block" style="margin-top:16px;">
+            <div class="control-row"><span>Speed</span><span class="val" id="speedVal">1.00×</span></div>
+            <input type="range" id="speedSlider" min="0.3" max="2" step="0.05" value="1" aria-label="Animation speed" />
+          </div>
+
+          <div class="control-block" style="margin-top:16px;">
+            <div class="control-row"><span>Easing</span></div>
+            <div class="select-wrap">
+              <select id="easingSelect" class="select" aria-label="Animation easing curve">
+                <option value="linear">Linear — constant speed</option>
+                <option value="sine">Sine — gentle ease</option>
+                <option value="cubic">Cubic — moderate ease</option>
+                <option value="quart">Quart — pronounced ease</option>
+              </select>
+            </div>
+            <div class="row-caption">How the flow speeds up and slows down each loop</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <button class="section-toggle" id="exportToggle" type="button" aria-expanded="false" aria-controls="exportCollapse">
+        <span class="section-label">Export</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="section-collapse" id="exportCollapse">
+        <div class="section-collapse-inner">
+          <div class="control-block">
+            <div class="control-row"><span>Format</span></div>
+            <div class="select-wrap">
+              <select id="exportFormat" class="select" aria-label="Export format">
+                <option value="png">PNG — image</option>
+                <option value="svg">SVG — vector snapshot</option>
+                <option value="mp4">MP4 — looping video</option>
+                <option value="webm">WebM — looping video</option>
+                <option value="pngseq">PNG Sequence — transparent frames (.zip)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-row"><span>Ratio</span></div>
+            <div class="segment-group" role="group" aria-label="Export aspect ratio" id="exportRatioGroup">
+              <button type="button" class="segment-btn" data-ratio="1:1" aria-pressed="true">1:1</button>
+              <button type="button" class="segment-btn" data-ratio="16:9" aria-pressed="false">16:9</button>
+              <button type="button" class="segment-btn" data-ratio="9:16" aria-pressed="false">9:16</button>
+            </div>
+            <div class="row-caption" id="exportRatioNote" style="display:none;">Flatten exports match your window shape.</div>
+          </div>
+
+          <div class="toggle-row" id="highResRow" style="display:none; margin-top:14px;">
+            <div>
+              <div class="label">High-resolution</div>
+              <div class="desc" id="highResDesc">2048 × 2048 — larger file</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="highResToggle" aria-label="Export high-resolution video" />
+              <span class="track"></span><span class="knob"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row" id="alphaMaskRow" style="display:none; margin-top:14px;">
+            <div>
+              <div class="label">Alpha mask mode</div>
+              <div class="desc">White ribbon on black, shine off — for use as a mask</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="alphaMaskToggle" aria-label="Record MP4 as an alpha mask" />
+              <span class="track"></span><span class="knob"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row" id="transparentWebmRow" style="display:none; margin-top:14px;">
+            <div>
+              <div class="label">Transparent background</div>
+              <div class="desc">Experimental — Chrome only. If the result isn’t transparent, use PNG Sequence instead.</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="transparentWebmToggle" aria-label="Record WebM with transparent background" />
+              <span class="track"></span><span class="knob"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row" id="includeBgRow" style="margin-top:14px;">
+            <div>
+              <div class="label">Include backdrop</div>
+              <div class="desc" id="includeBgDesc">Fills the image with the backdrop color instead of transparency</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="includeBgToggle" aria-label="Include backdrop color in PNG" />
+              <span class="track"></span><span class="knob"></span>
+            </label>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:14px;">
+            <button class="btn" id="exportBtn" type="button" style="flex:1;">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0 4-4m-4 4-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <span id="exportBtnLabel">Save PNG</span>
+            </button>
+            <button class="btn" id="copyBtn" type="button" style="flex:none; width:44px; padding:11px;" aria-label="Copy to clipboard" title="Copy PNG to clipboard">
+              <svg viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="12" height="12" rx="2" stroke="currentColor" stroke-width="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="2"/></svg>
+            </button>
+          </div>
+          <div class="row-caption" id="exportCaption" style="margin-top:9px;">Transparent · 2048 × 2048</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <button class="section-toggle" id="shareToggle" type="button" aria-expanded="false" aria-controls="shareCollapse">
+        <span class="section-label">Share</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="section-collapse" id="shareCollapse">
+        <div class="section-collapse-inner">
+          <button class="btn" id="shareBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M10 14a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 10a5 5 0 0 0-7.07 0L4.1 12.83a5 5 0 0 0 7.07 7.07l1.36-1.36" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Copy share link
+          </button>
+          <div class="row-caption" style="margin-top:9px;">Copies a link with your exact settings</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-footer">
+      <div class="panel-footer-name" id="appName"></div>
+      <div id="appVersion"></div>
+      <div id="appCredit"></div>
+    </div>
+  </div>
+
+<!-- App code. Order matters: these are plain scripts sharing one global scope, loaded top to bottom. -->
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/state.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/ribbon.js"></script>
+<script src="js/background.js"></script>
+<script src="js/camera.js"></script>
+<script src="js/render-loop.js"></script>
+<script src="js/export-png.js"></script>
+<script src="js/export-svg.js"></script>
+<script src="js/export-video.js"></script>
+<script src="js/export-flatten.js"></script>
+<script src="js/export-sequence.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/history.js"></script>
+<script src="js/crop-guide.js"></script>
+<script src="js/init.js"></script>
+<script src="js/agent.js"></script>
+</body>
+</html>
