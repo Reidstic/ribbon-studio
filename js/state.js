@@ -20,6 +20,11 @@ var state = {
   shading: true,
   glossiness: 65,
   thickness: 40,
+  twist: 0,          // 0 = off. Organic twisting of the ribbon about its length
+  loopCount: 0,      // 0 = off, 1-3 loop-de-loops
+  loopSize: 50,
+  loopPosition: 50,
+  loopTilt: 40,
   flatten: false,
   perspective: 100
 };
@@ -29,6 +34,10 @@ var state = {
 // "effective" values, while state.ribbonColor / bgColor / shading keep
 // holding what the user actually picked. Turning the mode off therefore
 // restores exactly what they had, and share links carry both.
+// Twist and Loops reshape the ribbon into something stripes and Flatten fill can't
+// follow, so those controls lock while either one is on (see applyShapeStyleUI).
+function ribbonIsShaped(){ return state.twist > 0 || state.loopCount > 0; }
+
 function effectiveRibbonColors(){
   return state.alphaMask ? ['#FFFFFF', '#FFFFFF', '#FFFFFF'] : [state.ribbonColor, state.stripe2Color, state.stripe3Color];
 }
@@ -70,6 +79,11 @@ function buildShareURL(){
     sh: state.shading ? 1 : 0,
     gl: state.glossiness,
     tk: state.thickness,
+    tw: state.twist,
+    lc: state.loopCount,
+    ls: state.loopSize,
+    lp: state.loopPosition,
+    lt: state.loopTilt,
     la: state.lightAzimuth,
     le: state.lightElevation,
     sp: state.speed,
@@ -112,12 +126,19 @@ function tryApplySharedStateFromURL(){
     if (typeof p.sh === 'number') state.shading = !!p.sh;
     if (typeof p.gl === 'number') state.glossiness = clamp(p.gl, 0, 100);
     if (typeof p.tk === 'number') state.thickness = clamp(p.tk, 0, 100);
+    if (typeof p.tw === 'number') state.twist = clamp(Math.round(p.tw), 0, 100);
+    if (typeof p.lc === 'number') state.loopCount = clamp(Math.round(p.lc), 0, 3);
+    if (typeof p.ls === 'number') state.loopSize = clamp(Math.round(p.ls), 0, 100);
+    if (typeof p.lp === 'number') state.loopPosition = clamp(Math.round(p.lp), 0, 100);
+    if (typeof p.lt === 'number') state.loopTilt = clamp(Math.round(p.lt), 0, 100);
     if (typeof p.la === 'number') state.lightAzimuth = ((p.la % 360) + 360) % 360;
     if (typeof p.le === 'number') state.lightElevation = clamp(p.le, 5, 85);
     if (typeof p.sp === 'number') state.speed = clamp(p.sp, 0.3, 2);
     if (typeof p.dir === 'number') state.direction = (p.dir === -1) ? -1 : 1;
     if (typeof p.fl === 'number') state.flatten = !!p.fl;
     if (typeof p.pv === 'number') state.perspective = clamp(p.pv, 0, 150);
+    // A shaped ribbon is always a single, non-flattened ribbon.
+    if (ribbonIsShaped()){ state.stripeCount = 1; state.flatten = false; }
     if (typeof p.er === 'string' && EXPORT_RATIOS.hasOwnProperty(p.er)) exportRatio = p.er;
     if (typeof p.seed === 'number'){
       currentSeed = p.seed;

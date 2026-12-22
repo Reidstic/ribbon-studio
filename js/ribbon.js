@@ -92,47 +92,10 @@ function rebuildRibbon(timePhase){
   // frame (matching the fixed LENGTH×LENGTH crop) regardless of the
   // Width slider, which is disabled while this mode is active.
   var ribbonWidth = state.flatten ? (orthoCamera.top - orthoCamera.bottom) : widthFromPercent(state.widthPercent);
-  var waviness = state.wavinessPercent / 100;
 
-  var pts = new Array(N);
-  for (var i = 0; i < N; i++){
-    var u = i / (N - 1);
-    var x = (u - 0.5) * LENGTH;
-    var y = 0, z = 0;
-    for (var w = 0; w < waveParams.length; w++){
-      var wp = waveParams[w];
-      var layerWeight = clamp(waviness * waveParams.length - w, 0, 1);
-      var amp = wp.ampBase * layerWeight * 0.9;
-      y += amp * Math.sin(u * Math.PI * 2 * wp.freq + wp.phase + timePhase * wp.speed);
-    }
-    pts[i] = new THREE.Vector3(x, y, z);
-  }
-
-  var tangents = new Array(N);
-  for (var i2 = 0; i2 < N; i2++){
-    var prev = pts[Math.max(i2 - 1, 0)];
-    var next = pts[Math.min(i2 + 1, N - 1)];
-    tangents[i2] = next.clone().sub(prev).normalize();
-  }
-
-  var upRef = new THREE.Vector3(0, 1, 0);
-  if (Math.abs(upRef.dot(tangents[0])) > 0.95) upRef.set(1, 0, 0);
-
-  // The parallel-transport frame (right/up) only depends on the overall
-  // wave shape — it's identical geometry regardless of how many stripes
-  // divide the width — so it's computed once here and reused for every
-  // active stripe below, rather than recomputed per stripe.
-  var rights = new Array(N), ups = new Array(N);
-  for (var i3 = 0; i3 < N; i3++){
-    var t = tangents[i3];
-    var right = new THREE.Vector3().crossVectors(t, upRef);
-    if (right.lengthSq() < 1e-8) right = new THREE.Vector3().crossVectors(t, new THREE.Vector3(1,0,0));
-    right.normalize();
-    var up = new THREE.Vector3().crossVectors(right, t).normalize();
-    rights[i3] = right;
-    ups[i3] = up;
-    upRef = up;
-  }
+  // Centerline + frames (waves, plus Twist and Loops when they're on).
+  var path = buildRibbonPath(timePhase, ribbonWidth);
+  var pts = path.pts, tangents = path.tangents, rights = path.rights, ups = path.ups;
 
   var count = state.stripeCount;
   var stripeWidth = ribbonWidth / count;
@@ -168,13 +131,14 @@ function rebuildRibbon(timePhase){
       // top-left, top-right (raised by half the thickness)
       positions[base]   = lx + ux; positions[base+1] = ly + uy; positions[base+2] = lz + uz;
       positions[base+3] = rx + ux; positions[base+4] = ry + uy; positions[base+5] = rz + uz;
-      // bottom-left, bottom-right (lowered)
+      // bottom-left, bottom-right (lowered). Their normals deliberately match the
+      // top face's, so the back of the ribbon is shaded exactly like the front.
       positions[base+6] = lx - ux; positions[base+7] = ly - uy; positions[base+8] = lz - uz;
       positions[base+9] = rx - ux; positions[base+10] = ry - uy; positions[base+11] = rz - uz;
       normals[base]   = up2.x; normals[base+1]  = up2.y; normals[base+2]  = up2.z;
       normals[base+3] = up2.x; normals[base+4]  = up2.y; normals[base+5]  = up2.z;
-      normals[base+6] = -up2.x; normals[base+7]  = -up2.y; normals[base+8]  = -up2.z;
-      normals[base+9] = -up2.x; normals[base+10] = -up2.y; normals[base+11] = -up2.z;
+      normals[base+6] = up2.x; normals[base+7]  = up2.y; normals[base+8]  = up2.z;
+      normals[base+9] = up2.x; normals[base+10] = up2.y; normals[base+11] = up2.z;
     }
 
     stripePosAttr[k].needsUpdate = true;

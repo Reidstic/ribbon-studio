@@ -64,8 +64,8 @@ with sync_playwright() as p:
           // thickness = distance between top and bottom, left and right
           var tl = dist(sp,b0,sp,b0+6), tr = dist(sp,b0+3,sp,b0+9);
           o.thickMin = Math.min(o.thickMin, tl, tr); o.thickMax = Math.max(o.thickMax, tl, tr);
-          // top normal = -bottom normal
-          for (var c=0;c<3;c++) if (Math.abs(sn[b0+c] + sn[b0+6+c]) > 1e-6) o.topAboveBottom = false;
+          // bottom normal = top normal (back shades like the front)
+          for (var c=0;c<3;c++) if (Math.abs(sn[b0+c] - sn[b0+6+c]) > 1e-6) o.topAboveBottom = false;
           // walls: left-top == stripe top-left, left-bottom == stripe bottom-left, right likewise
           var wb = j*12;
           if (dist(ep,wb,sp,b0) > 1e-6 || dist(ep,wb+3,sp,b0+6) > 1e-6 || dist(ep,wb+6,sp,b0+3) > 1e-6 || dist(ep,wb+9,sp,b0+9) > 1e-6) o.wallMatch = false;
@@ -82,7 +82,7 @@ with sync_playwright() as p:
         return o; })()""" % (grp(pg,'stripe'), grp(pg,'edge')))
     check('geometry: all finite', geo['finite'])
     check('geometry: normals unit length (faces + walls)', geo['unitS'] and geo['unitE'])
-    check('geometry: bottom face normals oppose top', geo['topAboveBottom'])
+    check('geometry: bottom face normals match top (identical back shading)', geo['topAboveBottom'])
     check('geometry: slab is very thin at default (0.015..0.025)', 0.015 <= geo['thickMin'] and geo['thickMax'] <= 0.025, geo)
     check('geometry: walls attach exactly to the slab edges', geo['wallMatch'])
     check('geometry: end caps match the slab corners', geo['capsMatch'])

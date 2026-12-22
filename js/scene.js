@@ -67,6 +67,28 @@ function createRenderer(){
   throw lastErr;
 }
 
+// The back of the ribbon should shade exactly like the front. three.js flips the
+// normal on back-facing fragments of a double-sided material, which makes the
+// back catch the light as if it were a different surface. This removes that flip
+// from the fragment shader (and from the tangent-space helpers that use the same
+// value), so a fragment's normal is the same whichever side you see it from.
+// It is written defensively: if a future three.js changes the chunk and none of
+// the patterns match, the shader is left untouched and the back simply shades the
+// default way.
+function makeBackFaceMatchFront(material){
+  material.onBeforeCompile = function(shader){
+    var chunk = THREE.ShaderChunk.normal_fragment_begin;
+    if (typeof chunk !== 'string') return;
+    var patched = chunk
+      .replace(/float\s+faceDirection\s*=\s*gl_FrontFacing[^;]*;/, 'float faceDirection = 1.0;')
+      .replace(/normal\s*=\s*normal\s*\*\s*\(\s*float\s*\(\s*gl_FrontFacing\s*\)[^;]*;/, '');
+    if (patched !== chunk){
+      shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>', patched);
+    }
+  };
+  material.customProgramCacheKey = function(){ return 'ribbon-back-matches-front'; };
+}
+
 function initScene(){
   scene = new THREE.Scene();
   scene.background = new THREE.Color(effectiveBgColor());
@@ -106,6 +128,7 @@ function initScene(){
       metalness: 0.25,
       roughness: lerp(ROUGHNESS_SATIN, ROUGHNESS_GLOSSY, state.glossiness / 100)
     });
+    makeBackFaceMatchFront(stripeStandardMat[si]);
     stripeBasicMat[si] = new THREE.MeshBasicMaterial({
       color: new THREE.Color(stripeColorDefaults[si]),
       side: THREE.DoubleSide

@@ -194,6 +194,41 @@
           </div>
 
           <div class="control-block">
+            <div class="control-row"><span>Twist</span><span class="val" id="twistVal">Off</span></div>
+            <input type="range" id="twistSlider" min="0" max="100" value="0" aria-label="Ribbon twist" />
+            <div class="row-caption">Organic twisting along the length. Animates as a rolling twist</div>
+          </div>
+
+          <div class="control-block">
+            <div class="control-row"><span>Loops</span></div>
+            <div class="segment-group" role="group" aria-label="Number of loops" id="loopCountGroup">
+              <button type="button" class="segment-btn" data-count="0" aria-pressed="true">Off</button>
+              <button type="button" class="segment-btn" data-count="1" aria-pressed="false">1</button>
+              <button type="button" class="segment-btn" data-count="2" aria-pressed="false">2</button>
+              <button type="button" class="segment-btn" data-count="3" aria-pressed="false">3</button>
+            </div>
+            <div class="row-caption">Loop-de-loops. Animates as a gentle sway along the ribbon</div>
+          </div>
+
+          <div id="loopControls" style="display:none;">
+            <div class="control-block">
+              <div class="control-row"><span>Loop size</span><span class="val" id="loopSizeVal">50%</span></div>
+              <input type="range" id="loopSizeSlider" min="0" max="100" value="50" aria-label="Loop size" />
+            </div>
+            <div class="control-block">
+              <div class="control-row"><span>Loop position</span><span class="val" id="loopPositionVal">50%</span></div>
+              <input type="range" id="loopPositionSlider" min="0" max="100" value="50" aria-label="Loop position along the ribbon" />
+            </div>
+            <div class="control-block">
+              <div class="control-row"><span>Loop tilt</span><span class="val" id="loopTiltVal">40%</span></div>
+              <input type="range" id="loopTiltSlider" min="0" max="100" value="40" aria-label="Loop tilt" />
+              <div class="row-caption">Leans the loop over toward flat (0) or stands it upright (100)</div>
+            </div>
+          </div>
+
+          <div class="row-caption" id="shapeNote" style="display:none; margin:0 0 16px;">Twist and Loops use a single ribbon, so Stripes and Flatten fill are locked. Set both back to Off to unlock them.</div>
+
+          <div class="control-block" id="stripeCountBlock">
             <div class="control-row"><span>Stripes</span></div>
             <div class="segment-group" role="group" aria-label="Number of stripes" id="stripeCountGroup">
               <button type="button" class="segment-btn" data-count="1" aria-pressed="true">1</button>
@@ -514,6 +549,7 @@
 <script src="js/utils.js"></script>
 <script src="js/state.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/ribbon-path.js"></script>
 <script src="js/ribbon.js"></script>
 <script src="js/background.js"></script>
 <script src="js/camera.js"></script>

@@ -6,8 +6,8 @@
 // included in the startup-error details (so a support request carries it).
 var APP_INFO = {
   name: 'PerfectGift Ribbon Studio',
-  version: '1.6.2',
-  build: '2026.12.15',
+  version: '2.0.0',
+  build: '2026.12.22',
   credit: 'Created by Matchstic with Claude'
 };
 function appVersionLine(){ return 'v' + APP_INFO.version + ' \u00b7 build ' + APP_INFO.build; }

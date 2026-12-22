@@ -217,6 +217,7 @@ function initUI(){
   });
   Array.prototype.forEach.call(document.querySelectorAll('#stripeCountGroup .segment-btn'), function(btn){
     btn.addEventListener('click', function(){
+      if (ribbonIsShaped()) return;
       state.stripeCount = parseInt(btn.getAttribute('data-count'), 10);
       updateStripeUI();
       needsRebuild = true;
@@ -369,7 +370,76 @@ function initUI(){
   }
 
   document.getElementById('flattenToggle').addEventListener('change', function(e){
+    if (ribbonIsShaped()){ e.target.checked = false; return; }
     applyFlattenModeUI(e.target.checked);
+  });
+
+  // ---- Twist and Loops ---------------------------------------------------
+  // While either is on the ribbon is a single, non-flattened ribbon: the
+  // Stripes buttons, Gap slider and Flatten fill lock, and any stripes or
+  // flatten that were on are switched off. Turning both back to Off unlocks
+  // them again (it doesn't bring the old stripes back).
+  var twistSlider = document.getElementById('twistSlider');
+  var twistVal = document.getElementById('twistVal');
+  var loopSizeSlider = document.getElementById('loopSizeSlider');
+  var loopSizeVal = document.getElementById('loopSizeVal');
+  var loopPositionSlider = document.getElementById('loopPositionSlider');
+  var loopPositionVal = document.getElementById('loopPositionVal');
+  var loopTiltSlider = document.getElementById('loopTiltSlider');
+  var loopTiltVal = document.getElementById('loopTiltVal');
+
+  function updateShapeControlsUI(){
+    twistSlider.value = state.twist;
+    twistVal.textContent = state.twist > 0 ? state.twist + '%' : 'Off';
+    Array.prototype.forEach.call(document.querySelectorAll('#loopCountGroup .segment-btn'), function(btn){
+      btn.setAttribute('aria-pressed', String(parseInt(btn.getAttribute('data-count'), 10) === state.loopCount));
+    });
+    loopSizeSlider.value = state.loopSize;         loopSizeVal.textContent = state.loopSize + '%';
+    loopPositionSlider.value = state.loopPosition; loopPositionVal.textContent = state.loopPosition + '%';
+    loopTiltSlider.value = state.loopTilt;         loopTiltVal.textContent = state.loopTilt + '%';
+    document.getElementById('loopControls').style.display = state.loopCount > 0 ? '' : 'none';
+  }
+
+  function applyShapeStyleUI(){
+    var shaped = ribbonIsShaped();
+    updateShapeControlsUI();
+    if (shaped){
+      if (state.flatten){
+        document.getElementById('flattenToggle').checked = false;
+        applyFlattenModeUI(false);
+      }
+      state.stripeCount = 1;
+    }
+    updateStripeUI();
+    Array.prototype.forEach.call(document.querySelectorAll('#stripeCountGroup .segment-btn'), function(b){ b.disabled = shaped; });
+    document.getElementById('flattenToggle').disabled = shaped;
+    document.getElementById('flattenToggle').closest('.toggle-row').classList.toggle('is-locked', shaped);
+    document.getElementById('stripeGapBlock').style.display = (!shaped && state.stripeCount > 1) ? '' : 'none';
+    document.getElementById('shapeNote').style.display = shaped ? '' : 'none';
+    needsRebuild = true;
+  }
+
+  twistSlider.addEventListener('input', function(){
+    state.twist = parseInt(twistSlider.value, 10);
+    applyShapeStyleUI();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#loopCountGroup .segment-btn'), function(btn){
+    btn.addEventListener('click', function(){
+      state.loopCount = parseInt(btn.getAttribute('data-count'), 10);
+      applyShapeStyleUI();
+    });
+  });
+  loopSizeSlider.addEventListener('input', function(){
+    state.loopSize = parseInt(loopSizeSlider.value, 10);
+    loopSizeVal.textContent = state.loopSize + '%'; needsRebuild = true;
+  });
+  loopPositionSlider.addEventListener('input', function(){
+    state.loopPosition = parseInt(loopPositionSlider.value, 10);
+    loopPositionVal.textContent = state.loopPosition + '%'; needsRebuild = true;
+  });
+  loopTiltSlider.addEventListener('input', function(){
+    state.loopTilt = parseInt(loopTiltSlider.value, 10);
+    loopTiltVal.textContent = state.loopTilt + '%'; needsRebuild = true;
   });
 
   var speedSlider = document.getElementById('speedSlider');
@@ -554,6 +624,7 @@ function initUI(){
     showToast('Loaded shared settings');
   }
 
+  applyShapeStyleUI();
   updateStripeUI();
   updateAlphaMaskUI();
   updateRatioUI();

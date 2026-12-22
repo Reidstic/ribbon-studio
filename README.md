@@ -4,7 +4,7 @@ A web tool that generates on-brand 3D ribbon assets for PerfectGift — stills,
 loops and image sequences — that the client can use in-house. Created by
 [Matchstic](https://matchstic.com) with Claude.
 
-- Live ribbon preview with orbit camera, perspective, colors from the PerfectGift palette, shine / glossiness, thickness, stripes, backdrop color or image/video
+- Live ribbon preview with orbit camera, perspective, colors from the PerfectGift palette, shine / glossiness, thickness, stripes, **Twist** and **Loops** ribbon shapes, backdrop color or image/video
 - Exports: **PNG**, **SVG**, **MP4**, **WebM**, **PNG sequence** (transparent, zipped), plus a *Flatten* fill mode and an *Alpha mask* MP4 mode
 - Undo / redo for every edit, and shareable links that carry the whole look
 - An agent interface (`?agent=1` → `window.RibbonStudio`) so an AI agent can drive the tool, e.g. from Figma

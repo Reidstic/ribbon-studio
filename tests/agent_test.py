@@ -106,12 +106,12 @@ with sync_playwright() as p:
     check('agent: body class', ev(pg, "document.body.classList.contains('agent-mode')"))
     check('agent: panel hidden', ev(pg, "getComputedStyle(document.getElementById('panel')).display") == 'none')
     check('agent: API present', ev(pg, "typeof window.RibbonStudio.export") == 'function')
-    check('agent: version 1.6.2', ev(pg, "window.RibbonStudio.version") == '1.6.2')
+    check('agent: version 2.0.0', ev(pg, "window.RibbonStudio.version") == '2.0.0')
 
     # ---------- 2. schema + defaults ----------
     sch = ev(pg, "window.RibbonStudio.schema()")
     keys = [s['key'] for s in sch['settings']]
-    check('schema: 30 settings', len(keys) == 30, len(keys))
+    check('schema: 35 settings', len(keys) == 35, len(keys))
     check('schema: unique keys', len(set(keys)) == len(keys))
     check('schema: palettes', len(sch['palettes']['ribbon']) == 9 and len(sch['palettes']['ribbonSecondary']) == 6 and len(sch['palettes']['backdrop']) == 5)
     ev(pg, "window.RibbonStudio.reset({seed: 12345})")
