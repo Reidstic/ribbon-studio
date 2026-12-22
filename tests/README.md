@@ -21,5 +21,5 @@ pixels. After any change to rendering, look at the result in Chrome.
 | `hist_test.py` | Undo / redo |
 | `colors_test.py` | Palette and swatches |
 | `thickness_test.py` | Slab geometry, shine, thickness UI |
-| `shape_test.py` | Twist and Loops: settings, locking, undo, share links, seamless animation, geometry sanity |
+| `shape_test.py` | Ribbon styles (Waves/Twist/Loops): settings, locking, undo, share links, seamless animation, geometry sanity |
 | `extra.py` | Misc. regression checks |

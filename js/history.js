@@ -17,7 +17,7 @@ var hist = { entries: [], idx: -1 };
 var histPending = false, histLastActivity = 0, histHeld = false, histApplying = false, histCamRaw = '';
 var HIST_SKIP = { animate: 1, highRes: 1, transparentWebm: 1 };
 var HIST_LABELS = {
-  twist: 'Twist', loops: 'Loops', loopSize: 'Loops', loopPosition: 'Loops', loopTilt: 'Loops', flatten: 'Flatten', alphaMask: 'Alpha mask', width: 'Ribbon width', waviness: 'Waviness', seed: 'Ribbon shape',
+  shape: 'Ribbon style', twist: 'Twist', loops: 'Loops', loopSize: 'Loops', loopPosition: 'Loops', flatten: 'Flatten', alphaMask: 'Alpha mask', width: 'Ribbon width', waviness: 'Waviness', seed: 'Ribbon shape',
   stripes: 'Stripes', stripeGap: 'Stripe gap', ribbonColor: 'Ribbon color', stripe2Color: 'Stripe 2 color',
   stripe3Color: 'Stripe 3 color', backdropColor: 'Backdrop color', perspective: 'Perspective', shine: 'Shine', 
   glossiness: 'Glossiness', thickness: 'Thickness', lightAngle: 'Light', lightHeight: 'Light', speed: 'Speed', reverse: 'Direction',

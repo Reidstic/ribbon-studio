@@ -591,7 +591,7 @@ select.select option:disabled{ color: var(--panel-option-faint); }
 .switch input:checked ~ .knob{ transform: translateX(17px); }
 .switch input:focus-visible ~ .track{ outline:2px solid var(--accent); outline-offset:2px; }
 .switch input:disabled{ cursor:not-allowed; }
-.toggle-row.is-locked{ opacity:.5; }
+.toggle-row.is-locked, .control-block.is-locked{ opacity:.5; }
 
 .btn{
   display:flex; align-items:center; justify-content:center; gap:8px;

@@ -374,35 +374,42 @@ function initUI(){
     applyFlattenModeUI(e.target.checked);
   });
 
-  // ---- Twist and Loops ---------------------------------------------------
-  // While either is on the ribbon is a single, non-flattened ribbon: the
-  // Stripes buttons, Gap slider and Flatten fill lock, and any stripes or
-  // flatten that were on are switched off. Turning both back to Off unlocks
-  // them again (it doesn't bring the old stripes back).
+  // ---- Ribbon style: Waves, Twist or Loops (exactly one at a time) --------
+  // Each style shows only its own controls. Twist and Loops are a single,
+  // non-flattened ribbon, so Stripes, Gap and Flatten fill lock for them (and any
+  // stripes or flatten that were on are switched off; going back to Waves doesn't
+  // bring the old stripe count back).
+  var SHAPE_CAPTIONS = {
+    waves: 'Waves ripple along the ribbon',
+    twist: 'A ribbon that twists about its length',
+    loops: 'A flat track with loop-de-loops'
+  };
   var twistSlider = document.getElementById('twistSlider');
   var twistVal = document.getElementById('twistVal');
   var loopSizeSlider = document.getElementById('loopSizeSlider');
   var loopSizeVal = document.getElementById('loopSizeVal');
   var loopPositionSlider = document.getElementById('loopPositionSlider');
   var loopPositionVal = document.getElementById('loopPositionVal');
-  var loopTiltSlider = document.getElementById('loopTiltSlider');
-  var loopTiltVal = document.getElementById('loopTiltVal');
 
   function updateShapeControlsUI(){
-    twistSlider.value = state.twist;
-    twistVal.textContent = state.twist > 0 ? state.twist + '%' : 'Off';
+    Array.prototype.forEach.call(document.querySelectorAll('#shapeGroup .segment-btn'), function(btn){
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-shape') === state.shape));
+    });
+    document.getElementById('shapeCaption').textContent = SHAPE_CAPTIONS[state.shape];
+    document.getElementById('wavesControls').style.display = state.shape === 'waves' ? '' : 'none';
+    document.getElementById('twistControls').style.display = state.shape === 'twist' ? '' : 'none';
+    document.getElementById('loopControls').style.display = state.shape === 'loops' ? '' : 'none';
+    document.getElementById('rerollBtn').closest('.control-block').style.display = state.shape === 'loops' ? 'none' : '';
+    twistSlider.value = state.twist;               twistVal.textContent = state.twist + '%';
     Array.prototype.forEach.call(document.querySelectorAll('#loopCountGroup .segment-btn'), function(btn){
       btn.setAttribute('aria-pressed', String(parseInt(btn.getAttribute('data-count'), 10) === state.loopCount));
     });
     loopSizeSlider.value = state.loopSize;         loopSizeVal.textContent = state.loopSize + '%';
     loopPositionSlider.value = state.loopPosition; loopPositionVal.textContent = state.loopPosition + '%';
-    loopTiltSlider.value = state.loopTilt;         loopTiltVal.textContent = state.loopTilt + '%';
-    document.getElementById('loopControls').style.display = state.loopCount > 0 ? '' : 'none';
   }
 
   function applyShapeStyleUI(){
     var shaped = ribbonIsShaped();
-    updateShapeControlsUI();
     if (shaped){
       if (state.flatten){
         document.getElementById('flattenToggle').checked = false;
@@ -410,8 +417,10 @@ function initUI(){
       }
       state.stripeCount = 1;
     }
+    updateShapeControlsUI();
     updateStripeUI();
     Array.prototype.forEach.call(document.querySelectorAll('#stripeCountGroup .segment-btn'), function(b){ b.disabled = shaped; });
+    document.getElementById('stripeCountBlock').classList.toggle('is-locked', shaped);
     document.getElementById('flattenToggle').disabled = shaped;
     document.getElementById('flattenToggle').closest('.toggle-row').classList.toggle('is-locked', shaped);
     document.getElementById('stripeGapBlock').style.display = (!shaped && state.stripeCount > 1) ? '' : 'none';
@@ -419,14 +428,20 @@ function initUI(){
     needsRebuild = true;
   }
 
+  Array.prototype.forEach.call(document.querySelectorAll('#shapeGroup .segment-btn'), function(btn){
+    btn.addEventListener('click', function(){
+      state.shape = btn.getAttribute('data-shape');
+      applyShapeStyleUI();
+    });
+  });
   twistSlider.addEventListener('input', function(){
     state.twist = parseInt(twistSlider.value, 10);
-    applyShapeStyleUI();
+    twistVal.textContent = state.twist + '%'; needsRebuild = true;
   });
   Array.prototype.forEach.call(document.querySelectorAll('#loopCountGroup .segment-btn'), function(btn){
     btn.addEventListener('click', function(){
       state.loopCount = parseInt(btn.getAttribute('data-count'), 10);
-      applyShapeStyleUI();
+      updateShapeControlsUI(); needsRebuild = true;
     });
   });
   loopSizeSlider.addEventListener('input', function(){
@@ -436,10 +451,6 @@ function initUI(){
   loopPositionSlider.addEventListener('input', function(){
     state.loopPosition = parseInt(loopPositionSlider.value, 10);
     loopPositionVal.textContent = state.loopPosition + '%'; needsRebuild = true;
-  });
-  loopTiltSlider.addEventListener('input', function(){
-    state.loopTilt = parseInt(loopTiltSlider.value, 10);
-    loopTiltVal.textContent = state.loopTilt + '%'; needsRebuild = true;
   });
 
   var speedSlider = document.getElementById('speedSlider');

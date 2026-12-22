@@ -20,11 +20,11 @@ var state = {
   shading: true,
   glossiness: 65,
   thickness: 40,
-  twist: 0,          // 0 = off. Organic twisting of the ribbon about its length
-  loopCount: 0,      // 0 = off, 1-3 loop-de-loops
+  shape: 'waves',    // the ribbon's style, one at a time: 'waves' | 'twist' | 'loops'
+  twist: 50,         // Twist style: how much the ribbon twists (0-100)
+  loopCount: 1,      // Loops style: 1-3 loop-de-loops
   loopSize: 50,
   loopPosition: 50,
-  loopTilt: 40,
   flatten: false,
   perspective: 100
 };
@@ -34,9 +34,10 @@ var state = {
 // "effective" values, while state.ribbonColor / bgColor / shading keep
 // holding what the user actually picked. Turning the mode off therefore
 // restores exactly what they had, and share links carry both.
+var RIBBON_SHAPES = ['waves', 'twist', 'loops'];
 // Twist and Loops reshape the ribbon into something stripes and Flatten fill can't
-// follow, so those controls lock while either one is on (see applyShapeStyleUI).
-function ribbonIsShaped(){ return state.twist > 0 || state.loopCount > 0; }
+// follow, so those controls lock unless the style is Waves (see applyShapeStyleUI).
+function ribbonIsShaped(){ return state.shape !== 'waves'; }
 
 function effectiveRibbonColors(){
   return state.alphaMask ? ['#FFFFFF', '#FFFFFF', '#FFFFFF'] : [state.ribbonColor, state.stripe2Color, state.stripe3Color];
@@ -79,11 +80,11 @@ function buildShareURL(){
     sh: state.shading ? 1 : 0,
     gl: state.glossiness,
     tk: state.thickness,
+    md: state.shape,
     tw: state.twist,
     lc: state.loopCount,
     ls: state.loopSize,
     lp: state.loopPosition,
-    lt: state.loopTilt,
     la: state.lightAzimuth,
     le: state.lightElevation,
     sp: state.speed,
@@ -127,10 +128,12 @@ function tryApplySharedStateFromURL(){
     if (typeof p.gl === 'number') state.glossiness = clamp(p.gl, 0, 100);
     if (typeof p.tk === 'number') state.thickness = clamp(p.tk, 0, 100);
     if (typeof p.tw === 'number') state.twist = clamp(Math.round(p.tw), 0, 100);
-    if (typeof p.lc === 'number') state.loopCount = clamp(Math.round(p.lc), 0, 3);
+    if (typeof p.lc === 'number') state.loopCount = clamp(Math.round(p.lc), 1, 3);
     if (typeof p.ls === 'number') state.loopSize = clamp(Math.round(p.ls), 0, 100);
     if (typeof p.lp === 'number') state.loopPosition = clamp(Math.round(p.lp), 0, 100);
-    if (typeof p.lt === 'number') state.loopTilt = clamp(Math.round(p.lt), 0, 100);
+    if (typeof p.md === 'string' && RIBBON_SHAPES.indexOf(p.md) >= 0) state.shape = p.md;
+    else if (typeof p.lc === 'number' && p.lc > 0) state.shape = 'loops';        // links made by 2.0.0 had no style key
+    else if (typeof p.tw === 'number' && p.tw > 0) state.shape = 'twist';
     if (typeof p.la === 'number') state.lightAzimuth = ((p.la % 360) + 360) % 360;
     if (typeof p.le === 'number') state.lightElevation = clamp(p.le, 5, 85);
     if (typeof p.sp === 'number') state.speed = clamp(p.sp, 0.3, 2);

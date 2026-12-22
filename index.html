@@ -178,13 +178,18 @@
       <div class="section-collapse" id="ribbonCollapse">
         <div class="section-collapse-inner">
           <div class="control-block">
-            <div class="control-row"><span>Width</span><span class="val" id="widthVal">45%</span></div>
-            <input type="range" id="widthSlider" min="0" max="100" value="45" aria-label="Ribbon width" />
+            <div class="control-row"><span>Style</span></div>
+            <div class="segment-group" role="group" aria-label="Ribbon style" id="shapeGroup">
+              <button type="button" class="segment-btn" data-shape="waves" aria-pressed="true">Waves</button>
+              <button type="button" class="segment-btn" data-shape="twist" aria-pressed="false">Twist</button>
+              <button type="button" class="segment-btn" data-shape="loops" aria-pressed="false">Loops</button>
+            </div>
+            <div class="row-caption" id="shapeCaption">Waves ripple along the ribbon</div>
           </div>
 
           <div class="control-block">
-            <div class="control-row"><span>Waviness</span><span class="val" id="wavinessVal">55%</span></div>
-            <input type="range" id="wavinessSlider" min="0" max="100" value="55" aria-label="Ribbon curve waviness" />
+            <div class="control-row"><span>Width</span><span class="val" id="widthVal">45%</span></div>
+            <input type="range" id="widthSlider" min="0" max="100" value="45" aria-label="Ribbon width" />
           </div>
 
           <div class="control-block">
@@ -193,24 +198,31 @@
             <div class="row-caption">Real depth — a thin edge that catches the light. 0 is paper-thin. With Shine off the edge is flat color</div>
           </div>
 
-          <div class="control-block">
-            <div class="control-row"><span>Twist</span><span class="val" id="twistVal">Off</span></div>
-            <input type="range" id="twistSlider" min="0" max="100" value="0" aria-label="Ribbon twist" />
-            <div class="row-caption">Organic twisting along the length. Animates as a rolling twist</div>
+          <div id="wavesControls">
+            <div class="control-block">
+              <div class="control-row"><span>Waviness</span><span class="val" id="wavinessVal">55%</span></div>
+              <input type="range" id="wavinessSlider" min="0" max="100" value="55" aria-label="Ribbon curve waviness" />
+            </div>
           </div>
 
-          <div class="control-block">
-            <div class="control-row"><span>Loops</span></div>
-            <div class="segment-group" role="group" aria-label="Number of loops" id="loopCountGroup">
-              <button type="button" class="segment-btn" data-count="0" aria-pressed="true">Off</button>
-              <button type="button" class="segment-btn" data-count="1" aria-pressed="false">1</button>
-              <button type="button" class="segment-btn" data-count="2" aria-pressed="false">2</button>
-              <button type="button" class="segment-btn" data-count="3" aria-pressed="false">3</button>
+          <div id="twistControls" style="display:none;">
+            <div class="control-block">
+              <div class="control-row"><span>Twist</span><span class="val" id="twistVal">50%</span></div>
+              <input type="range" id="twistSlider" min="0" max="100" value="50" aria-label="Amount of twist" />
+              <div class="row-caption">Animates by spinning the ribbon while the twist swells and relaxes</div>
             </div>
-            <div class="row-caption">Loop-de-loops. Animates as a gentle sway along the ribbon</div>
           </div>
 
           <div id="loopControls" style="display:none;">
+            <div class="control-block">
+              <div class="control-row"><span>Loops</span></div>
+              <div class="segment-group" role="group" aria-label="Number of loops" id="loopCountGroup">
+                <button type="button" class="segment-btn" data-count="1" aria-pressed="true">1</button>
+                <button type="button" class="segment-btn" data-count="2" aria-pressed="false">2</button>
+                <button type="button" class="segment-btn" data-count="3" aria-pressed="false">3</button>
+              </div>
+              <div class="row-caption">A flat track that never intersects itself. Animates as a bounce</div>
+            </div>
             <div class="control-block">
               <div class="control-row"><span>Loop size</span><span class="val" id="loopSizeVal">50%</span></div>
               <input type="range" id="loopSizeSlider" min="0" max="100" value="50" aria-label="Loop size" />
@@ -219,14 +231,9 @@
               <div class="control-row"><span>Loop position</span><span class="val" id="loopPositionVal">50%</span></div>
               <input type="range" id="loopPositionSlider" min="0" max="100" value="50" aria-label="Loop position along the ribbon" />
             </div>
-            <div class="control-block">
-              <div class="control-row"><span>Loop tilt</span><span class="val" id="loopTiltVal">40%</span></div>
-              <input type="range" id="loopTiltSlider" min="0" max="100" value="40" aria-label="Loop tilt" />
-              <div class="row-caption">Leans the loop over toward flat (0) or stands it upright (100)</div>
-            </div>
           </div>
 
-          <div class="row-caption" id="shapeNote" style="display:none; margin:0 0 16px;">Twist and Loops use a single ribbon, so Stripes and Flatten fill are locked. Set both back to Off to unlock them.</div>
+          <div class="row-caption" id="shapeNote" style="display:none; margin:0 0 16px;">Stripes and Flatten fill only work with the Waves style.</div>
 
           <div class="control-block" id="stripeCountBlock">
             <div class="control-row"><span>Stripes</span></div>

@@ -12,7 +12,7 @@ script, in the order below. They share one global scope (that's why order matter
 | `js/utils.js` | Math/color helpers, seeded RNG, `generateWaveParams` |
 | `js/state.js` | The `state` object, "effective" getters (alpha mask overrides), share-link encode/decode |
 | `js/scene.js` | three.js scene, renderer, lights, cameras, mesh/material creation |
-| `js/ribbon-path.js` | The ribbon's centerline and frames (`buildRibbonPath`): waves, plus Twist and Loops |
+| `js/ribbon-path.js` | The ribbon's centerline and frames (`buildRibbonPath`) for the three styles: Waves, Twist, Loops |
 | `js/ribbon.js` | Ribbon geometry (`rebuildRibbon`), stripe/edge meshes, colors, backdrop contrast |
 | `js/background.js` | Background image/video layer, cropping, darken/lighten |
 | `js/camera.js` | Orbit/zoom/pan controls, framing, `computeGuideRect()` |
@@ -48,15 +48,20 @@ Everything else runs after `load`, when all files are present.
 10. `scene.background` must always be set through `sceneBackground()`.
 11. Anything a share link can restore must be declared **before** `tryApplySharedStateFromURL()` runs
     (see `config.js` / `state.js`); a later `var x = ...` would overwrite the restored value.
-12. Twist and Loops (`state.twist`, `state.loopCount`, …) reshape the centerline in `ribbon-path.js`.
-    While `ribbonIsShaped()` is true the ribbon is forced to 1 stripe and Flatten fill is off; the UI locks
-    those controls (`applyShapeStyleUI` in `ui.js`), the share-link decode enforces it, and `AGENT_APPLY_FIRST`
-    applies the shape keys before `stripes`/`flatten` so undo and the agent API can unlock and set them in one go.
-13. Every animated shape must repeat exactly after one loop (`timePhase` 0 == 2π): use integer
+12. The ribbon has three styles and exactly one is active (`state.shape`: `waves` | `twist` | `loops`).
+    `buildRibbonPath` branches on `activeShape()`; the controls for the other styles are hidden. Twist and
+    Loops are a single, non-flattened ribbon: while `ribbonIsShaped()` is true the Stripes buttons and Flatten
+    fill are locked (`applyShapeStyleUI` in `ui.js`), the share-link decode enforces it, and `AGENT_APPLY_FIRST`
+    applies `shape` before `stripes`/`flatten` so undo and the agent API can leave a style and set them in one call.
+    Each style animates its own way: Waves travel, Twist spins (and breathes), Loops bounce.
+13. Every animation must repeat exactly after one loop (`timePhase` 0 == 2π): use integer
     frequencies or `sin`/`cos` of `timePhase` — `tests/shape_test.py` checks it for every shape.
 14. The back of the ribbon shades like the front: the bottom face's normals are `+up` (not `-up`), and the
     ribbon's standard material removes three.js's back-face normal flip (`makeBackFaceMatchFront` in `scene.js`).
     Specular highlights can still differ slightly because the view vector differs.
+15. Loops are a Hot Wheels track: the band's width axis is the fixed sideways axis (never rolls), and every loop
+    drifts sideways by more than a ribbon width (`LOOP_GAP`) so strands never touch. If you change the loop
+    constants, re-check clearance numerically (sample points across the width of far-apart sections).
 
 ## Verifying a change
 

@@ -1,5 +1,5 @@
-# Twist + Loops (v2.0.0): settings, locking rules, undo/redo, share links, seamless
-# animation, and a sanity check of the generated geometry. Like the other suites this
+# Ribbon styles (Waves / Twist / Loops, one at a time): settings, locking rules,
+# undo/redo, share links, seamless animation, and a sanity check of the geometry. Like the other suites this
 # runs against a STUB three.js (real BufferGeometry/Mesh are installed so vertex data
 # can be read), so it checks structure and math, not how the ribbon looks.
 import sys, os
@@ -43,158 +43,185 @@ with sync_playwright() as p:
     b = p.chromium.launch(args=['--no-sandbox'])
     errs = []
 
-    # ---------- agent API: schema, ranges, locks ----------
+    # ---------- agent API: schema, defaults, one style at a time ----------
     ctx, pg = new_page(b, 1440, 900, '?agent=1', errs)
     ev(pg, "window.RibbonStudio.whenReady(8000)")
     sch = ev(pg, "window.RibbonStudio.schema()")
     keys = [s['key'] for s in sch['settings']] if isinstance(sch, dict) else [s['key'] for s in sch]
-    for k in ('twist', 'loops', 'loopSize', 'loopPosition', 'loopTilt'):
+    for k in ('shape', 'twist', 'loops', 'loopSize', 'loopPosition'):
         check('schema has ' + k, k in keys)
+    check('schema no longer has loopTilt', 'loopTilt' not in keys)
     st = S(pg)['settings']
-    check('defaults: twist 0, loops 0, size 50, position 50, tilt 40',
-          (st['twist'], st['loops'], st['loopSize'], st['loopPosition'], st['loopTilt']) == (0, 0, 50, 50, 40), st)
+    check('defaults: waves, twist 50, loops 1, size 50, position 50',
+          (st['shape'], st['twist'], st['loops'], st['loopSize'], st['loopPosition']) == ('waves', 50, 1, 50, 50), st)
     ev(pg, "window.RibbonStudio.set({stripes:3, flatten:false})"); settle(pg, 200)
-    check('3 stripes before shaping', S(pg)['settings']['stripes'] == 3)
-    ev(pg, "window.RibbonStudio.set({twist:40})"); settle(pg, 200)
+    check('3 stripes in waves', S(pg)['settings']['stripes'] == 3)
+    ev(pg, "window.RibbonStudio.set({shape:'twist'})"); settle(pg, 200)
     st = S(pg)['settings']
-    check('twist on forces 1 stripe', st['twist'] == 40 and st['stripes'] == 1, st)
+    check('twist style forces 1 stripe', st['shape'] == 'twist' and st['stripes'] == 1, st)
     ev(pg, "window.RibbonStudio.set({stripes:2})"); settle(pg, 200)
-    check('stripes can\'t be set while twisted', S(pg)['settings']['stripes'] == 1)
+    check("stripes can't be set in twist", S(pg)['settings']['stripes'] == 1)
     ev(pg, "window.RibbonStudio.set({flatten:true})"); settle(pg, 200)
-    check('flatten can\'t be set while twisted', S(pg)['settings']['flatten'] is False)
-    ev(pg, "window.RibbonStudio.set({twist:0})"); settle(pg, 200)
+    check("flatten can't be set in twist", S(pg)['settings']['flatten'] is False)
+    ev(pg, "window.RibbonStudio.set({shape:'waves'})"); settle(pg, 200)
     ev(pg, "window.RibbonStudio.set({stripes:2})"); settle(pg, 200)
-    check('stripes work again after twist back to 0 (1 stripe kept, not restored)', S(pg)['settings']['stripes'] == 2)
+    check('stripes work again in waves (1 stripe kept, not restored)', S(pg)['settings']['stripes'] == 2)
     ev(pg, "window.RibbonStudio.set({flatten:true})"); settle(pg, 200)
-    ev(pg, "window.RibbonStudio.set({loops:2, loopSize:70, loopPosition:30, loopTilt:80})"); settle(pg, 200)
+    ev(pg, "window.RibbonStudio.set({shape:'loops', loops:2, loopSize:70, loopPosition:30})"); settle(pg, 200)
     st = S(pg)['settings']
-    check('loops on turns flatten off and forces 1 stripe', st['loops'] == 2 and st['flatten'] is False and st['stripes'] == 1, st)
-    check('loop values applied', (st['loopSize'], st['loopPosition'], st['loopTilt']) == (70, 30, 80), st)
-    # one call that turns the shape off AND asks for stripes: shape keys apply first, so stripes win
-    ev(pg, "window.RibbonStudio.set({loops:0, twist:0, stripes:3})"); settle(pg, 200)
+    check('loops style turns flatten off and forces 1 stripe', st['shape'] == 'loops' and st['flatten'] is False and st['stripes'] == 1, st)
+    check('loop values applied', (st['loops'], st['loopSize'], st['loopPosition']) == (2, 70, 30), st)
+    ev(pg, "window.RibbonStudio.set({shape:'waves', stripes:3})"); settle(pg, 200)
     st = S(pg)['settings']
-    check('one call can unlock and set stripes (shape applies first)', st['stripes'] == 3 and st['loops'] == 0, st)
-    r = ev(pg, "window.RibbonStudio.set({loops:9, twist:500})")
+    check('one call can leave a style and set stripes (shape applies first)', st['shape'] == 'waves' and st['stripes'] == 3, st)
+    ev(pg, "window.RibbonStudio.set({twist:500, loops:9})")
     st = S(pg)['settings']
     check('out-of-range values clamp', st['loops'] == 3 and st['twist'] == 100, st)
+    r = ev(pg, "window.RibbonStudio.set({shape:'bows'})")
+    check('bad style name is rejected, style unchanged', S(pg)['settings']['shape'] == 'waves')
 
     # ---------- geometry ----------
-    ev(pg, "window.RibbonStudio.set({loops:0, twist:0, stripes:1, waviness:40, width:45, thickness:40})"); settle(pg, 300)
+    ev(pg, "window.RibbonStudio.set({shape:'waves', twist:50, loops:1, stripes:1, waviness:40, width:45, thickness:40})"); settle(pg, 300)
     def snap():
         return ev(pg, "(function(){ var m=%s[0]; return Array.prototype.slice.call(m.geometry.attrs.position.array); })()" % STRIPE_MESHES)
-    flat = snap()
     def stats(arr):
         xs=arr[0::3]; ys=arr[1::3]; zs=arr[2::3]
-        return dict(finite=all(abs(v) < 1e6 for v in arr), minx=min(xs), maxx=max(xs), miny=min(ys), maxy=max(ys), minz=min(zs), maxz=max(zs))
-    base = stats(flat)
-    check('baseline geometry finite', base['finite'])
-    ev(pg, "window.RibbonStudio.set({loops:1, loopSize:50, loopTilt:65})"); settle(pg, 300)
-    lp = snap(); sl = stats(lp)
-    check('loop geometry finite', sl['finite'])
-    check('loop changes the shape', lp != flat)
-    check('loop stays inside a sane box', max(abs(sl[k]) for k in ('minx','maxx','miny','maxy','minz','maxz')) < 9, sl)
-    check('one stripe mesh visible with loops', ev(pg, "%s.filter(function(m){return m.visible;}).length" % STRIPE_MESHES) == 1)
-    n = ev(pg, """(function(){ var m=%s[0], nn=m.geometry.attrs.normal.array, o=true;
-        for (var k=0;k<nn.length;k+=3){ var l=Math.sqrt(nn[k]*nn[k]+nn[k+1]*nn[k+1]+nn[k+2]*nn[k+2]); if (Math.abs(l-1)>1e-3) o=false; }
-        var bad=0; for (var j=0;j<201;j++){ var b0=j*12; for (var c=0;c<3;c++) if (Math.abs(nn[b0+c]-nn[b0+6+c])>1e-6) bad++; }
-        return [o,bad]; })()""" % STRIPE_MESHES)
-    check('loop normals are unit length', n[0])
-    check('back-face (bottom) normals equal the top ones with loops on', n[1] == 0, n)
+        return dict(finite=all(abs(v) < 1e6 for v in arr), box=max(abs(v) for v in xs+ys+zs))
+    flat = snap()
+    check('waves geometry finite', stats(flat)['finite'])
+    shapes = {}
+    for name in ('twist', 'loops'):
+        ev(pg, "window.RibbonStudio.set({shape:'%s'})" % name); settle(pg, 300)
+        shapes[name] = snap()
+        st_ = stats(shapes[name])
+        check('%s geometry finite and inside a sane box' % name, st_['finite'] and st_['box'] < 9, st_)
+        check('%s changes the shape' % name, shapes[name] != flat)
+        check('%s: one stripe mesh visible' % name, ev(pg, "%s.filter(function(m){return m.visible;}).length" % STRIPE_MESHES) == 1)
+        n = ev(pg, """(function(){ var m=%s[0], nn=m.geometry.attrs.normal.array, o=true;
+            for (var k=0;k<nn.length;k+=3){ var l=Math.sqrt(nn[k]*nn[k]+nn[k+1]*nn[k+1]+nn[k+2]*nn[k+2]); if (Math.abs(l-1)>1e-3) o=false; }
+            var bad=0; for (var j=0;j<201;j++){ var b0=j*12; for (var c=0;c<3;c++) if (Math.abs(nn[b0+c]-nn[b0+6+c])>1e-6) bad++; }
+            return [o,bad]; })()""" % STRIPE_MESHES)
+        check('%s: normals unit length' % name, n[0])
+        check('%s: back-face (bottom) normals equal the top ones' % name, n[1] == 0, n)
+    check('twist and loops differ from each other', shapes['twist'] != shapes['loops'])
 
-    # seamless animation: rebuild at phase 0 and at 2*pi must match for every shape combination
-    def loop_diff(cfg):
+    # Loops are a flat track: the band's width never rolls. The "right" direction of every
+    # section stays (almost) in the xz plane, i.e. its y component is ~0 all along the ribbon.
+    ev(pg, "window.RibbonStudio.set({shape:'loops', loops:3, loopSize:80})"); settle(pg, 300)
+    ymax = ev(pg, """(function(){ var m=%s[0], P=m.geometry.attrs.position.array, worst=0;
+        for (var j=0;j<201;j++){ var b0=j*12; var dy = P[b0+1]-P[b0+4]; var dx=P[b0]-P[b0+3], dz=P[b0+2]-P[b0+5];
+          var w=Math.sqrt(dx*dx+dy*dy+dz*dz); worst=Math.max(worst, Math.abs(dy)/w); } return worst; })()""" % STRIPE_MESHES)
+    check('loops: the ribbon never rolls (edge-to-edge direction stays level)', ymax < 1e-3, ymax)
+
+    # seamless animation: phase 0 == 2pi for every style, and the style actually moves at pi/2
+    def anim(cfg):
         ev(pg, "window.RibbonStudio.set(%s)" % cfg); settle(pg, 200)
         return ev(pg, """(function(){ var m=%s[0];
             rebuildRibbon(0); var a=Array.prototype.slice.call(m.geometry.attrs.position.array);
             rebuildRibbon(2*Math.PI); var b2=Array.prototype.slice.call(m.geometry.attrs.position.array);
-            rebuildRibbon(Math.PI); var c=Array.prototype.slice.call(m.geometry.attrs.position.array);
+            rebuildRibbon(Math.PI/2); var c=Array.prototype.slice.call(m.geometry.attrs.position.array);
             var d=0, moved=0; for (var i=0;i<a.length;i++){ d=Math.max(d,Math.abs(a[i]-b2[i])); moved=Math.max(moved,Math.abs(a[i]-c[i])); }
             return [d, moved]; })()""" % STRIPE_MESHES)
-    for name, cfg in [('twist', "{loops:0,twist:60}"), ('1 loop', "{twist:0,loops:1}"), ('2 loops', "{loops:2}"),
-                      ('3 loops', "{loops:3}"), ('loops + twist', "{loops:2,twist:50}")]:
-        d, moved = loop_diff(cfg)
+    for name, cfg in [('waves', "{shape:'waves'}"), ('twist', "{shape:'twist'}"), ('1 loop', "{shape:'loops',loops:1}"),
+                      ('2 loops', "{loops:2}"), ('3 loops', "{loops:3}")]:
+        d, moved = anim(cfg)
         check('%s: animation loops seamlessly (phase 0 == 2pi)' % name, d < 1e-6, d)
-        check('%s: animation actually moves the ribbon (phase pi differs)' % name, moved > 1e-3, moved)
+        check('%s: animation moves the ribbon (phase pi/2 differs)' % name, moved > 1e-3, moved)
 
-    # all combos stay finite across sizes/tilts/positions at a few phases
-    bad = ev(pg, """(function(){ var m=%s[0], bad=0;
-        var combos=[]; for (var c=0;c<=3;c++) for (var sz=0;sz<=100;sz+=50) for (var t=0;t<=100;t+=50) combos.push([c,sz,t]);
-        combos.forEach(function(k){ state.loopCount=k[0]; state.loopSize=k[1]; state.loopTilt=k[2]; state.twist=(k[2]);
+    bad = ev(pg, """(function(){ var m=%s[0], bad=0, combos=[];
+        for (var c=1;c<=3;c++) for (var sz=0;sz<=100;sz+=50) for (var ps=0;ps<=100;ps+=50) for (var w=0;w<=100;w+=50) combos.push([c,sz,ps,w]);
+        state.shape='loops';
+        combos.forEach(function(k){ state.loopCount=k[0]; state.loopSize=k[1]; state.loopPosition=k[2]; state.widthPercent=k[3];
           [0,1.3,2.9,4.4,6].forEach(function(ph){ rebuildRibbon(ph); var a=m.geometry.attrs.position.array;
             for (var i=0;i<a.length;i++) if (!isFinite(a[i]) || Math.abs(a[i])>50){ bad++; break; } }); });
+        state.shape='twist';
+        [0,25,50,100].forEach(function(t){ state.twist=t; [0,1.3,2.9,4.4,6].forEach(function(ph){ rebuildRibbon(ph); var a=m.geometry.attrs.position.array;
+            for (var i=0;i<a.length;i++) if (!isFinite(a[i]) || Math.abs(a[i])>50){ bad++; break; } }); });
         return bad; })()""" % STRIPE_MESHES)
-    check('every size/tilt/count/twist combo is finite and bounded at several phases', bad == 0, bad)
+    check('every loop/twist combination is finite and bounded at several phases', bad == 0, bad)
     ctx.close()
 
-    # ---------- UI: locking, undo, share link ----------
+    # ---------- UI: one style at a time, locks, undo, share link ----------
     ctx, pg = new_page(b, 1440, 900, '', errs)
     ev(pg, "window.RibbonStudio.whenReady(8000)"); settle(pg, 900)
-    check('ui: note + loop controls hidden by default', not shown(pg, 'shapeNote') and not shown(pg, 'loopControls'))
-    check('ui: stripes/flatten enabled by default', not dis(pg, '#stripeCountGroup .segment-btn') and not dis(pg, '#flattenToggle'))
+    def shape_btn(n): click(pg, '#shapeGroup .segment-btn[data-shape="%s"]' % n)
+    check('ui: Waves is selected and only its controls show',
+          ev(pg, "document.querySelector('#shapeGroup .segment-btn[data-shape=\"waves\"]').getAttribute('aria-pressed')") == 'true'
+          and shown(pg, 'wavesControls') and not shown(pg, 'twistControls') and not shown(pg, 'loopControls') and not shown(pg, 'shapeNote'))
+    check('ui: stripes/flatten enabled in waves', not dis(pg, '#stripeCountGroup .segment-btn') and not dis(pg, '#flattenToggle'))
     stripes(pg, 3); settle(pg, 200)
-    slider(pg, 'twistSlider', 30); settle(pg, 200)
-    check('ui: twist label', ev(pg, "document.getElementById('twistVal').textContent") == '30%')
+    shape_btn('twist'); settle(pg, 200)
+    check('ui: Twist shows only twist controls', shown(pg, 'twistControls') and not shown(pg, 'wavesControls') and not shown(pg, 'loopControls'))
+    check('ui: style caption changes', 'twist' in ev(pg, "document.getElementById('shapeCaption').textContent").lower())
     check('ui: twist forces 1 stripe and locks stripe buttons', S(pg)['settings']['stripes'] == 1 and all(
         ev(pg, "document.querySelector('#stripeCountGroup .segment-btn[data-count=\"%d\"]').disabled" % i) for i in (1, 2, 3)))
     check('ui: flatten toggle locked + dimmed', dis(pg, '#flattenToggle') and ev(pg, "document.getElementById('flattenToggle').closest('.toggle-row').classList.contains('is-locked')"))
     check('ui: note visible, gap hidden', shown(pg, 'shapeNote') and not shown(pg, 'stripeGapBlock'))
+    slider(pg, 'twistSlider', 80); settle(pg, 200)
+    check('ui: twist slider writes state + label', S(pg)['settings']['twist'] == 80 and ev(pg, "document.getElementById('twistVal').textContent") == '80%')
     stripes(pg, 2)
-    check('ui: clicking stripes while shaped does nothing', S(pg)['settings']['stripes'] == 1)
+    check('ui: clicking stripes in twist does nothing', S(pg)['settings']['stripes'] == 1)
     ev(pg, "(()=>{var t=document.getElementById('flattenToggle'); t.checked=true; t.dispatchEvent(new Event('change',{bubbles:true}));})()")
-    check('ui: flatten can\'t be switched on while shaped', S(pg)['settings']['flatten'] is False and not ev(pg, "document.getElementById('flattenToggle').checked"))
-    slider(pg, 'twistSlider', 0); settle(pg, 200)
-    check('ui: twist 0 unlocks, label says Off', not dis(pg, '#stripeCountGroup .segment-btn') and not dis(pg, '#flattenToggle')
-          and ev(pg, "document.getElementById('twistVal').textContent") == 'Off' and not shown(pg, 'shapeNote'))
-    loops(pg, 2); settle(pg, 200)
-    check('ui: loops show size/position/tilt and lock', shown(pg, 'loopControls') and dis(pg, '#flattenToggle') and S(pg)['settings']['loops'] == 2)
-    slider(pg, 'loopSizeSlider', 80); slider(pg, 'loopPositionSlider', 25); slider(pg, 'loopTiltSlider', 90); settle(pg, 200)
+    check("ui: flatten can't be switched on in twist", S(pg)['settings']['flatten'] is False and not ev(pg, "document.getElementById('flattenToggle').checked"))
+    shape_btn('loops'); settle(pg, 200)
+    check('ui: Loops shows only loop controls; Reroll hidden', shown(pg, 'loopControls') and not shown(pg, 'twistControls') and not shown(pg, 'wavesControls')
+          and ev(pg, "document.getElementById('rerollBtn').closest('.control-block').style.display") == 'none')
+    loops(pg, 3); slider(pg, 'loopSizeSlider', 80); slider(pg, 'loopPositionSlider', 25); settle(pg, 200)
     st = S(pg)['settings']
-    check('ui: loop sliders write state', (st['loopSize'], st['loopPosition'], st['loopTilt']) == (80, 25, 90), st)
-    check('ui: loop segment pressed state', ev(pg, "document.querySelector('#loopCountGroup .segment-btn[data-count=\"2\"]').getAttribute('aria-pressed')") == 'true')
+    check('ui: loop controls write state', (st['shape'], st['loops'], st['loopSize'], st['loopPosition']) == ('loops', 3, 80, 25), st)
+    check('ui: loop count segment pressed state', ev(pg, "document.querySelector('#loopCountGroup .segment-btn[data-count=\"3\"]').getAttribute('aria-pressed')") == 'true')
+    shape_btn('waves'); settle(pg, 200)
+    check('ui: back in Waves, everything unlocked', not dis(pg, '#stripeCountGroup .segment-btn') and not dis(pg, '#flattenToggle')
+          and not shown(pg, 'shapeNote') and not shown(pg, 'loopControls') and shown(pg, 'wavesControls'))
 
     # undo/redo across a locking change
-    loops(pg, 0); settle(pg, 900)
     stripes(pg, 2); settle(pg, 900)
-    slider(pg, 'twistSlider', 40); settle(pg, 900)
+    shape_btn('twist'); settle(pg, 900)
     st = S(pg)['settings']
-    check('hist setup: twist 40, stripes forced to 1', st['twist'] == 40 and st['stripes'] == 1, st)
+    check('hist setup: twist style, stripes forced to 1', st['shape'] == 'twist' and st['stripes'] == 1, st)
     click(pg, '#undoBtn'); settle(pg, 400)
     st = S(pg)['settings']
-    check('hist: undo twist restores twist 0 AND the 2 stripes', st['twist'] == 0 and st['stripes'] == 2, st)
-    check('hist: UI unlocked after undo', not dis(pg, '#stripeCountGroup .segment-btn') and not shown(pg, 'shapeNote'))
+    check('hist: undo restores Waves AND the 2 stripes', st['shape'] == 'waves' and st['stripes'] == 2, st)
+    check('hist: UI unlocked after undo', not dis(pg, '#stripeCountGroup .segment-btn') and not shown(pg, 'shapeNote') and shown(pg, 'wavesControls'))
     click(pg, '#redoBtn'); settle(pg, 400)
     st = S(pg)['settings']
-    check('hist: redo reapplies twist and the 1-stripe lock', st['twist'] == 40 and st['stripes'] == 1, st)
-    check('hist: UI locked after redo', dis(pg, '#flattenToggle') and shown(pg, 'shapeNote'))
+    check('hist: redo reapplies Twist and the lock', st['shape'] == 'twist' and st['stripes'] == 1 and dis(pg, '#flattenToggle'), st)
 
     # share link round trip
-    slider(pg, 'twistSlider', 25); loops(pg, 3)
-    slider(pg, 'loopSizeSlider', 70); slider(pg, 'loopPositionSlider', 35); slider(pg, 'loopTiltSlider', 85); settle(pg, 300)
+    shape_btn('loops'); loops(pg, 2)
+    slider(pg, 'loopSizeSlider', 70); slider(pg, 'loopPositionSlider', 35); slider(pg, 'twistSlider', 25); settle(pg, 300)
     url = ev(pg, "buildShareURL()")
-    hashpart = url[url.index('#'):]
-    ctx2, pg2 = new_page(b, 1440, 900, hashpart, errs)
+    ctx2, pg2 = new_page(b, 1440, 900, url[url.index('#'):], errs)
     ev(pg2, "window.RibbonStudio.whenReady(8000)"); settle(pg2, 900)
     st = S(pg2)['settings']
-    check('share: shape settings round-trip', (st['twist'], st['loops'], st['loopSize'], st['loopPosition'], st['loopTilt']) == (25, 3, 70, 35, 85), st)
-    check('share: UI reflects them and is locked', ev(pg2, "document.getElementById('twistVal').textContent") == '25%' and shown(pg2, 'loopControls')
-          and dis(pg2, '#flattenToggle') and dis(pg2, '#stripeCountGroup .segment-btn') and shown(pg2, 'shapeNote'))
-    # hostile/old links: stripes+flatten together with a shape must be forced off
-    forged = ev(pg, "(function(){ var j={tw:30,lc:0,sc:3,fl:1}; return '#s=' + encodeSharePayload(j); })()")
+    check('share: style settings round-trip', (st['shape'], st['loops'], st['loopSize'], st['loopPosition'], st['twist']) == ('loops', 2, 70, 35, 25), st)
+    check('share: UI shows Loops and is locked', shown(pg2, 'loopControls') and not shown(pg2, 'wavesControls') and dis(pg2, '#flattenToggle')
+          and dis(pg2, '#stripeCountGroup .segment-btn') and shown(pg2, 'shapeNote'))
+    forged = ev(pg, "'#s=' + encodeSharePayload({md:'twist',sc:3,fl:1})")
     ctx3, pg3 = new_page(b, 1440, 900, forged, errs)
     ev(pg3, "window.RibbonStudio.whenReady(8000)"); settle(pg3, 900)
     st = S(pg3)['settings']
-    check('share: stripes/flatten in a shaped link are forced off', st['twist'] == 30 and st['stripes'] == 1 and st['flatten'] is False, st)
-    old = ev(pg, "(function(){ return '#s=' + encodeSharePayload({sc:3}); })()")
+    check('share: stripes/flatten in a twist/loops link are forced off', st['shape'] == 'twist' and st['stripes'] == 1 and st['flatten'] is False, st)
+    old = ev(pg, "'#s=' + encodeSharePayload({sc:3})")
     ctx4, pg4 = new_page(b, 1440, 900, old, errs)
     ev(pg4, "window.RibbonStudio.whenReady(8000)"); settle(pg4, 900)
     st = S(pg4)['settings']
-    check('share: links from before v2.0.0 still load (3 stripes, no shape)', st['stripes'] == 3 and st['twist'] == 0 and st['loops'] == 0, st)
-    for c in (ctx2, ctx3, ctx4): c.close()
+    check('share: links from before styles existed load as Waves with 3 stripes', st['shape'] == 'waves' and st['stripes'] == 3, st)
+    v200 = ev(pg, "'#s=' + encodeSharePayload({tw:30,lc:2,ls:60,lp:40,lt:90,sc:1})")
+    ctx5, pg5 = new_page(b, 1440, 900, v200, errs)
+    ev(pg5, "window.RibbonStudio.whenReady(8000)"); settle(pg5, 900)
+    st = S(pg5)['settings']
+    check('share: a 2.0.0 link (loops, no style key) opens as Loops', st['shape'] == 'loops' and st['loops'] == 2 and st['loopSize'] == 60, st)
+    v200b = ev(pg, "'#s=' + encodeSharePayload({tw:30,lc:0,sc:1})")
+    ctx6, pg6 = new_page(b, 1440, 900, v200b, errs)
+    ev(pg6, "window.RibbonStudio.whenReady(8000)"); settle(pg6, 900)
+    st = S(pg6)['settings']
+    check('share: a 2.0.0 twist-only link opens as Twist', st['shape'] == 'twist' and st['twist'] == 30, st)
+    for c in (ctx2, ctx3, ctx4, ctx5, ctx6): c.close()
 
     check('no page errors', not errs, errs[:3])
     b.close()
 
-import harness as H2
 bad = [r for r in H.results if not r[1]]
 print('\n%d checks, %d failed' % (len(H.results), len(bad)))
 if bad: print('FAILED: ' + '; '.join('%s :: %s' % (n, d) for n, ok, d in bad)); sys.exit(1)

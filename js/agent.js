@@ -90,24 +90,25 @@ var AGENT_SETTINGS = [
     desc:'Shape seed. Same seed + same settings = the same ribbon. Change it to get a different curve.',
     get:function(){ return currentSeed; },
     set:function(v){ currentSeed = v; waveParams = generateWaveParams(currentSeed); needsRebuild = true; } },
-  { key:'twist', type:'number', min:0, max:100, step:1, def:0, group:'Ribbon', unit:'%',
-    desc:'Organic twisting of the ribbon along its length. 0 = off. While twist or loops is on, the ribbon is forced to 1 stripe and flatten is turned off. Animates as a rolling twist.',
+  { key:'shape', type:'enum', options:['waves','twist','loops'], def:'waves', group:'Ribbon',
+    desc:'Ribbon style, one at a time. waves = ripples that travel along the ribbon (uses waviness and seed). twist = the ribbon twists about its length (uses twist and seed); animates by spinning. loops = a flat Hot Wheels-style track with 1-3 loop-de-loops (uses loops, loopSize, loopPosition); animates as a bounce. twist and loops force 1 stripe and turn flatten off.',
+    get:function(){ return state.shape; },
+    set:function(v){ var b = document.querySelector('#shapeGroup .segment-btn[data-shape="' + v + '"]'); if (b) b.click(); } },
+  { key:'twist', type:'number', min:0, max:100, step:1, def:50, group:'Ribbon', unit:'%',
+    desc:'Amount of twist. Only used when shape is twist.',
     get:function(){ return state.twist; }, set:function(v){ setRange('twistSlider', v); } },
-  { key:'loops', type:'integer', min:0, max:3, step:1, def:0, group:'Ribbon',
-    desc:'Number of loop-de-loops in the ribbon. 0 = off. While loops or twist is on, the ribbon is forced to 1 stripe and flatten is turned off. Animates as a gentle sway.',
+  { key:'loops', type:'integer', min:1, max:3, step:1, def:1, group:'Ribbon',
+    desc:'Number of loop-de-loops. Only used when shape is loops.',
     get:function(){ return state.loopCount; },
     set:function(v){ var b = document.querySelector('#loopCountGroup .segment-btn[data-count="' + v + '"]'); if (b) b.click(); } },
   { key:'loopSize', type:'number', min:0, max:100, step:1, def:50, group:'Ribbon', unit:'%',
-    desc:'Size of each loop (only when loops >= 1).',
+    desc:'Size of each loop. Only used when shape is loops.',
     get:function(){ return state.loopSize; }, set:function(v){ setRange('loopSizeSlider', v); } },
   { key:'loopPosition', type:'number', min:0, max:100, step:1, def:50, group:'Ribbon', unit:'%',
-    desc:'Where the loop(s) sit along the ribbon: 0 = toward one end, 50 = centered, 100 = toward the other (only when loops >= 1).',
+    desc:'Where the loop(s) sit along the ribbon: 0 = toward one end, 50 = centered, 100 = toward the other. Only used when shape is loops.',
     get:function(){ return state.loopPosition; }, set:function(v){ setRange('loopPositionSlider', v); } },
-  { key:'loopTilt', type:'number', min:0, max:100, step:1, def:40, group:'Ribbon', unit:'%',
-    desc:'How the loop is leaned: 0 = leaning over nearly flat, 100 = standing upright (only when loops >= 1).',
-    get:function(){ return state.loopTilt; }, set:function(v){ setRange('loopTiltSlider', v); } },
   { key:'stripes', type:'integer', min:1, max:3, step:1, def:1, group:'Ribbon',
-    desc:'Number of lengthwise stripes. Locked to 1 while twist or loops is on.',
+    desc:'Number of lengthwise stripes. Only for the waves shape (locked to 1 for twist and loops).',
     get:function(){ return state.stripeCount; },
     set:function(v){ var b = document.querySelector('#stripeCountGroup .segment-btn[data-count="' + v + '"]'); if (b) b.click(); } },
   { key:'stripeGap', type:'number', min:0, max:100, step:1, def:0, group:'Ribbon', unit:'%',
@@ -192,8 +193,8 @@ AGENT_SETTINGS.push(
 );
 var AGENT_SETTING_BY_KEY = {};
 AGENT_SETTINGS.forEach(function(d){ AGENT_SETTING_BY_KEY[d.key] = d; });
-// Shape keys go first so that their locks (stripes, flatten) are in the right state before those are applied.
-var AGENT_APPLY_FIRST = ['twist', 'loops', 'flatten', 'alphaMask'];
+// 'shape' goes first so that its locks (stripes, flatten) are in the right state before those are applied.
+var AGENT_APPLY_FIRST = ['shape', 'flatten', 'alphaMask'];
 
 function paletteFor(name){
   return name === 'backdrop' ? [BG_COLORS] : [RIBBON_COLORS, RIBBON_COLORS_SECONDARY];

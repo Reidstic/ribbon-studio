@@ -5,25 +5,40 @@
 // plus, at each point, the tangent and the "right" (width) and "up" (thickness)
 // directions that rebuildRibbon() sweeps the stripe geometry along.
 //
-//   1. Base path: a straight line along x with the layered waves pushing it in y.
-//   2. Loops (optional): a loop is added by displacing that path so it curls
-//      back on itself in a circle whose plane is tilted by "Tilt", with a sideways
-//      coil so the two strands clear each other.
-//   3. Frames: a parallel-transport frame along the path (no sudden flips).
-//   4. Roll (optional): Twist and the loops' tilt rotate the frame about the
-//      tangent. Both faces of the ribbon are shaded identically (scene.js).
+// The ribbon has three styles, and exactly one is active (state.shape):
 //
-// Animation: everything here is periodic over one loop (integer cycles), so
-// recorded videos repeat seamlessly. Twist's waves run along the ribbon at
-// integer speeds; loops sway back and forth along it (a sine).
+//   waves  A straight band pushed around by layered waves. The animation is the
+//          waves travelling along it (the original look).
+//   twist  A gently curved, still band that twists about its own length in an
+//          organic, non-repeating way. The animation spins the ribbon about its
+//          length while the amount of twist breathes in and out.
+//   loops  A flat, straight band with 1-3 loop-de-loops, like a Hot Wheels track:
+//          the width never rolls or flips and the strands never touch (each loop
+//          steps sideways by more than a ribbon width). The animation bounces the
+//          loops: they squash down and spring back.
+//
+// Both faces of the ribbon are shaded identically (see scene.js).
+// Everything here is periodic over one loop of timePhase (0..2π), so recorded
+// videos repeat seamlessly.
 
-var TWIST_MAX = 5.0;        // radians of roll at Twist = 100% (before the organic envelope)
-var LOOP_FWD = 2.2;         // how far the ribbon travels forward through one loop, in loop radii
-var LOOP_SOFT = 0.12;       // fraction of a loop's span over which the curl eases in / out
-var LOOP_ROLL_SOFT = 0.25;  // fraction of a loop's span over which the tilt roll eases in / out
+var TWIST_MAX = 5.0;            // radians of roll at Twist = 100% (before the organic envelope)
+var TWIST_BREATH = 0.3;         // how much the twist amount swells and relaxes while animating (±30%)
+var TWIST_BASE_WAVINESS = 0.3;  // the fixed, still curve a twisted ribbon rides on
 
+var LOOP_FWD = 1.6;             // how far the ribbon travels forward through one loop, in loop radii
+var LOOP_SOFT = 0.1;            // fraction of a loop's span over which the curl eases in / out
+var LOOP_R_MAX = 1.5;           // largest loop radius (one loop, Size = 100)
+var LOOP_FIT = 2.4;             // radius cap for n loops is LOOP_FIT / n, so they all fit along the ribbon
+var LOOP_SIZE_MIN = 0.35;       // Size = 0 gives this fraction of the largest radius
+var LOOP_GAP = 1.5;             // sideways step of a loop, in ribbon widths (must stay above ~1.4 so the strands clear each other)
+var LOOP_SQUASH = 0.3;          // how far a bouncing loop squashes down (30%)
+var LOOP_EDGE = 0.04;           // loops keep this far (in u) from either end of the ribbon
+
+var SIDE_AXIS = new THREE.Vector3(0, 0, 1);
 function smooth01(t){ t = t < 0 ? 0 : (t > 1 ? 1 : t); return t * t * (3 - 2 * t); }
-function wrap01(v){ return v - Math.floor(v); }
+
+// The shape the ribbon is currently drawn in. Flatten fill is only available with waves.
+function activeShape(){ return state.flatten ? 'waves' : state.shape; }
 
 // ---- Twist ---------------------------------------------------------------
 // The roll angle along the ribbon is a sum of three slow waves at unrelated
@@ -37,73 +52,69 @@ function getTwistParams(){
   var baseF = [0.55, 1.2, 2.1], weights = [1, 0.55, 0.3];
   var comps = [], norm = 0;
   for (var k = 0; k < 3; k++){
-    comps.push({
-      f: baseF[k] * (0.85 + rng() * 0.4),
-      w: weights[k],
-      phase: rng() * Math.PI * 2,
-      speed: (rng() < 0.5 ? -1 : 1) * (1 + Math.floor(rng() * 2))   // integer: seamless loop
-    });
+    comps.push({ f: baseF[k] * (0.85 + rng() * 0.4), w: weights[k], phase: rng() * Math.PI * 2 });
     norm += weights[k];
   }
-  var env = { f: 0.7 + rng() * 0.6, phase: rng() * Math.PI * 2, speed: rng() < 0.5 ? -1 : 1 };
+  var env = { f: 0.7 + rng() * 0.6, phase: rng() * Math.PI * 2 };
   var params = { comps: comps, norm: norm, env: env };
   twistParamsCache.seed = currentSeed;
   twistParamsCache.params = params;
   return params;
 }
-// tf: signed animation progress, -1..1 (timePhase / 2π); 0 when not animating.
-function twistRollAt(u, tf, amount){
+// Organic twist profile at u, in radians for a twist amount of 1.
+function twistProfileAt(u){
   var P = getTwistParams(), TAU = Math.PI * 2, s = 0;
   for (var k = 0; k < P.comps.length; k++){
     var c = P.comps[k];
-    s += c.w * Math.sin(TAU * (c.f * u + c.speed * tf) + c.phase);
+    s += c.w * Math.sin(TAU * c.f * u + c.phase);
   }
   s /= P.norm;
-  var e = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(TAU * (P.env.f * u + P.env.speed * tf) + P.env.phase));
-  return amount * TWIST_MAX * e * s;
+  var e = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(TAU * P.env.f * u + P.env.phase));
+  return TWIST_MAX * e * s;
 }
 
 // ---- Loops ---------------------------------------------------------------
-// A loop is a vertical-style "loop-de-loop": the ribbon curls around a circle
-// with its broad face turned outward (a band, like a roller-coaster track), and
-// the strand that comes back around is shifted sideways by about one ribbon width
-// so it clears the strand it crosses (a gentle coil). Size is the loop's radius,
-// capped so all the loops fit along the length without overlapping.
-var LOOP_R_MIN = 0.45, LOOP_R_MAX = 1.5;
-var LOOP_NOD = 4;          // degrees the loop's tilt nods by while animating
-var LOOP_TILT_MIN = 25;    // degrees at Tilt = 0 (a perfectly flat loop looks crumpled); 90° at Tilt = 100
-function loopLayout(ribbonWidth, tf){
+// Each loop is a circle in the vertical plane along the ribbon (forward + up),
+// so the band's width stays across the loop and never rolls. Going round, the
+// ribbon also drifts sideways by LOOP_GAP ribbon widths (like the coil of a
+// spring), so the strand that comes back round passes beside the strand it
+// crosses, not through it. Successive loops drift in opposite directions, so the
+// ribbon zig-zags and never wanders far off its line; the whole track is centered.
+function loopLayout(ribbonWidth){
   var count = state.loopCount;
-  var rMax = Math.min(LOOP_R_MAX, 0.85 * LENGTH / (LOOP_FWD * count));
-  var R = LOOP_R_MIN + (rMax - LOOP_R_MIN) * (state.loopSize / 100);
-  return {
-    count: count,
-    R: R,
-    dU: LOOP_FWD * R / LENGTH,                     // span of one loop along the ribbon, in u
-    // plane of the loop: leaning over ... standing upright (+ a small nod while animating)
-    tilt: Math.min(Math.PI / 2, (LOOP_TILT_MIN + (90 - LOOP_TILT_MIN) * state.loopTilt / 100 + LOOP_NOD * Math.sin(4 * Math.PI * tf)) * Math.PI / 180),
-    coil: 0.6 * ribbonWidth + 0.08                 // sideways shift that keeps the two strands apart
-  };
+  var rCap = Math.min(LOOP_R_MAX, LOOP_FIT / count);
+  var R = rCap * (LOOP_SIZE_MIN + (1 - LOOP_SIZE_MIN) * state.loopSize / 100);
+  var dU = LOOP_FWD * R / LENGTH;                    // span of one loop along the ribbon, in u
+  // Loops sit in equal slots along the ribbon. Position slides them all together
+  // between the two extremes that keep every loop (and its run-out) on the ribbon.
+  var shiftMin = LOOP_EDGE + dU / 2 - 0.5 / count;
+  var shiftMax = (1 - LOOP_EDGE) - dU / 2 - (count - 0.5) / count;
+  var shift = shiftMin > shiftMax ? (shiftMin + shiftMax) / 2 : lerp(shiftMin, shiftMax, state.loopPosition / 100);
+  var centers = [];
+  for (var i = 0; i < count; i++) centers.push((i + 0.5) / count + shift);
+  return { count: count, R: R, centers: centers, step: LOOP_GAP * ribbonWidth + 0.05 };
 }
-// Loop centers in u. They are evenly spaced; Position slides them (wrapping).
-// While animating, the loops sway back and forth along the ribbon (a sine, so it
-// repeats seamlessly and the loops never leave the frame) and nod slightly.
-var LOOP_POS_RANGE = 0.6;  // Position 0..100 slides the loops across this much of the ribbon (so they never slide into the faded ends)
-var LOOP_SWAY = 0.3;       // sway distance, in ribbon-lengths divided by the loop count
-function loopCenters(count, tf){
-  var centers = [], sway = (LOOP_SWAY / count) * Math.sin(2 * Math.PI * tf);
-  for (var i = 0; i < count; i++){
-    centers.push(wrap01(0.5 + (i - (count - 1) / 2) / count + (state.loopPosition / 100 - 0.5) * LOOP_POS_RANGE / count + sway));
-  }
-  return centers;
+// Bounce: a loop squashes down and springs back. |cos| has a sharp low point,
+// like a ball hitting the floor. Loops alternate between one and two bounces per
+// half-turn so they don't all move in lockstep; both repeat exactly each cycle.
+function loopBounce(index, timePhase){
+  var rate = (index % 2) ? 2 : 1;
+  return 1 - LOOP_SQUASH * (1 - Math.abs(Math.cos(rate * timePhase)));
 }
 
 // ---- The path ------------------------------------------------------------
 function buildRibbonPath(timePhase, ribbonWidth){
-  var waviness = state.wavinessPercent / 100;
-  var tf = timePhase / (Math.PI * 2);
-  var twistAmt = state.flatten ? 0 : state.twist / 100;
-  var loopsOn = !state.flatten && state.loopCount > 0;
+  var shape = activeShape();
+  var TAU = Math.PI * 2;
+
+  // Waves: layered, travelling. Twist: a still, gentle curve. Loops: dead flat.
+  var waviness = shape === 'waves' ? state.wavinessPercent / 100 : (shape === 'twist' ? TWIST_BASE_WAVINESS : 0);
+  var wavePhase = shape === 'waves' ? timePhase : 0;
+
+  var twistAmt = shape === 'twist' ? state.twist / 100 : 0;
+  // Spin the ribbon about its length (one turn per loop) while the twist swells and relaxes.
+  var spin = shape === 'twist' ? timePhase : 0;
+  var breathe = 1 + TWIST_BREATH * Math.sin(timePhase);
 
   var pts = new Array(N);
   var roll = new Array(N);
@@ -115,40 +126,32 @@ function buildRibbonPath(timePhase, ribbonWidth){
       var wp = waveParams[w];
       var layerWeight = clamp(waviness * waveParams.length - w, 0, 1);
       var amp = wp.ampBase * layerWeight * 0.9;
-      y += amp * Math.sin(u * Math.PI * 2 * wp.freq + wp.phase + timePhase * wp.speed);
+      y += amp * Math.sin(u * TAU * wp.freq + wp.phase + wavePhase * wp.speed);
     }
     pts[i] = new THREE.Vector3(x, y, z);
-    roll[i] = twistAmt > 0 ? twistRollAt(u, tf, twistAmt) : 0;
+    roll[i] = shape === 'twist' ? twistAmt * breathe * twistProfileAt(u) + spin : 0;
   }
 
-  if (loopsOn){
-    var L = loopLayout(ribbonWidth, tf);
-    var centers = loopCenters(L.count, tf);
-    var sinT = Math.sin(L.tilt), cosT = Math.cos(L.tilt);
-    for (var j = 0; j < centers.length; j++){
-      var c = centers[j];
-      // Loops shrink to nothing as they approach either end of the ribbon, so
-      // a travelling loop grows in at one end and melts away at the other.
-      var edge = Math.min(c, 1 - c);
-      var f = smooth01(edge / (0.5 * L.dU + 0.03));
-      if (f <= 0.001) continue;
-      var Rj = L.R * f, dUj = L.dU * f, coilJ = L.coil * f;
-      var u0 = c - dUj / 2;
-      var iFrom = Math.max(0, Math.ceil(u0 * (N - 1))), iTo = Math.min(N - 1, Math.floor((u0 + dUj) * (N - 1)));
-      for (var i2 = iFrom; i2 <= iTo; i2++){
-        var sg = (i2 / (N - 1) - u0) / dUj;                  // 0..1 through this loop
-        if (sg < 0 || sg > 1) continue;
-        var phi = sg * Math.PI * 2;
+  if (shape === 'loops'){
+    var L = loopLayout(ribbonWidth);
+    // Sideways drift: loop j adds +step or -step (alternating); start half-way back so the track is centered.
+    var net = (L.count % 2) ? L.step : 0;
+    for (var i6 = 0; i6 < N; i6++) pts[i6].z -= net / 2;
+    for (var j = 0; j < L.count; j++){
+      var Rj = L.R * loopBounce(j, timePhase);
+      var dUj = LOOP_FWD * Rj / LENGTH;
+      var u0 = L.centers[j] - dUj / 2, u1 = u0 + dUj;
+      var stepJ = (j % 2 ? -1 : 1) * L.step;
+      for (var i2 = 0; i2 < N; i2++){
+        var uu = i2 / (N - 1), p = pts[i2];
+        if (uu < u0) continue;
+        if (uu > u1){ p.z += stepJ; continue; }               // after the loop: the drift is done
+        var sg = (uu - u0) / dUj;                              // 0..1 through the loop
+        var phi = sg * TAU;
         var win = smooth01(sg / LOOP_SOFT) * smooth01((1 - sg) / LOOP_SOFT);
-        var dxL = Rj * win * Math.sin(phi);                  // along the ribbon
-        var dsL = Rj * win * (1 - Math.cos(phi));            // around the circle, in the loop's plane
-        var dnL = coilJ * win * Math.sin(phi);               // across the width: the coil
-        var p = pts[i2];
-        p.x += dxL;
-        p.y += dsL * sinT + dnL * cosT;
-        p.z += dsL * cosT - dnL * sinT;
-        // Roll so the ribbon's width runs across the loop's plane (a band, not a washer).
-        roll[i2] += (L.tilt - Math.PI / 2) * smooth01(sg / LOOP_ROLL_SOFT) * smooth01((1 - sg) / LOOP_ROLL_SOFT) * f;
+        p.x += Rj * win * Math.sin(phi);                       // along the ribbon
+        p.y += Rj * win * (1 - Math.cos(phi));                 // up and round
+        p.z += stepJ * smooth01(sg);                           // drifting sideways as it goes round
       }
     }
   }
@@ -169,25 +172,31 @@ function buildRibbonPath(timePhase, ribbonWidth){
   var rights = new Array(N), ups = new Array(N);
   for (var i4 = 0; i4 < N; i4++){
     var t = tangents[i4];
-    var right = new THREE.Vector3().crossVectors(t, upRef);
-    if (right.lengthSq() < 1e-8) right = new THREE.Vector3().crossVectors(t, new THREE.Vector3(1, 0, 0));
-    right.normalize();
+    var right;
+    if (shape === 'loops'){
+      // Hot Wheels track: the width always runs exactly sideways (z), so the band stays
+      // level however it climbs and curls — it never rolls or tilts.
+      right = SIDE_AXIS.clone();
+    } else {
+      right = new THREE.Vector3().crossVectors(t, upRef);
+      if (right.lengthSq() < 1e-8) right = new THREE.Vector3().crossVectors(t, new THREE.Vector3(1, 0, 0));
+      right.normalize();
+    }
     var up = new THREE.Vector3().crossVectors(right, t).normalize();
     rights[i4] = right;
     ups[i4] = up;
     upRef = up;     // transport the UNROLLED frame so the roll never accumulates
   }
 
-  // Roll (Twist and loop tilt): rotate right/up about the tangent.
-  for (var i5 = 0; i5 < N; i5++){
-    var th = roll[i5];
-    if (th === 0) continue;
-    var co = Math.cos(th), si = Math.sin(th);
-    var r0 = rights[i5], u0v = ups[i5];
-    var nr = new THREE.Vector3(r0.x * co + u0v.x * si, r0.y * co + u0v.y * si, r0.z * co + u0v.z * si);
-    var nu = new THREE.Vector3(u0v.x * co - r0.x * si, u0v.y * co - r0.y * si, u0v.z * co - r0.z * si);
-    rights[i5] = nr;
-    ups[i5] = nu;
+  // Twist: rotate right/up about the tangent.
+  if (shape === 'twist'){
+    for (var i5 = 0; i5 < N; i5++){
+      var th = roll[i5];
+      var co = Math.cos(th), si = Math.sin(th);
+      var r0 = rights[i5], u0v = ups[i5];
+      rights[i5] = new THREE.Vector3(r0.x * co + u0v.x * si, r0.y * co + u0v.y * si, r0.z * co + u0v.z * si);
+      ups[i5]    = new THREE.Vector3(u0v.x * co - r0.x * si, u0v.y * co - r0.y * si, u0v.z * co - r0.z * si);
+    }
   }
 
   return { pts: pts, tangents: tangents, rights: rights, ups: ups };

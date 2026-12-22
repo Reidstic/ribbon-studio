@@ -3,6 +3,28 @@
 Versions follow [semantic versioning](https://semver.org): patch = small tweak, minor = new feature,
 major = big revamp. The version is `APP_INFO` in `js/config.js`.
 
+## 2.1.0 — 2026-12-22
+
+The three ribbon styles are now one-at-a-time, each with its own look and animation.
+
+### Changed
+- **Style selector (Ribbon section): Waves / Twist / Loops.** Exactly one is active, and the panel shows only that
+  style's controls (Waves: Waviness · Twist: Twist · Loops: Loops, Size, Position). Stripes, Gap and Flatten fill
+  work with Waves only and are locked (dimmed, with a note) for the other two.
+- **Waves** animate as they always have.
+- **Twist** is a still, gently curved ribbon that twists about its length. It animates by spinning about its
+  length while the twist swells and relaxes. Twist 0 is a plain spinning band.
+- **Loops** are now a flat, Hot Wheels-style track: the band never rolls or tilts, and the strands never touch
+  (each loop drifts sideways by more than a ribbon width; successive loops zig-zag). They animate as a bounce:
+  the loops squash down and spring back. Loops go from 1 to 3 (there is no "Off" — pick Waves instead).
+- Loop **Tilt** was removed (loops are always upright and level). Reroll shape is hidden for Loops.
+- Agent API: new `shape` setting (`waves` | `twist` | `loops`); `loops` is now 1–3; `twist` defaults to 50;
+  `loopTilt` is gone.
+- Share links carry the style (`md`). Links made by 2.0.0 still open: loops open as Loops, twist-only as Twist.
+
+### Checked
+- Strand clearance across 243 loop/size/position/width/phase combinations (closest approach 0.09 world units).
+
 ## 2.0.0 — 2026-12-22
 
 A big revamp: new ribbon shapes, and the project moves from a single HTML file to a proper repository.

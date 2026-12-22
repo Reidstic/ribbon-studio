@@ -106,7 +106,7 @@ with sync_playwright() as p:
     check('agent: body class', ev(pg, "document.body.classList.contains('agent-mode')"))
     check('agent: panel hidden', ev(pg, "getComputedStyle(document.getElementById('panel')).display") == 'none')
     check('agent: API present', ev(pg, "typeof window.RibbonStudio.export") == 'function')
-    check('agent: version 2.0.0', ev(pg, "window.RibbonStudio.version") == '2.0.0')
+    check('agent: version 2.1.0', ev(pg, "window.RibbonStudio.version") == '2.1.0')
 
     # ---------- 2. schema + defaults ----------
     sch = ev(pg, "window.RibbonStudio.schema()")
